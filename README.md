@@ -1,7 +1,16 @@
-# CareerMap: Dataset Lowongan Magang & Entry-Level Tech Indonesia
+# Pengembangan Dataset Lowongan Kerja Bidang Teknologi Berbahasa Indonesia untuk Klasifikasi Teks Multi-Kelas (NLP)
 
-> **Tugas Besar NLP (Natural Language Processing) 2026 — Agentic Campus**  
-> Proyek pengumpulan dan kurasi dataset teks lowongan pekerjaan (internship & entry-level) berbahasa Indonesia untuk klasifikasi multi-kelas bidang teknologi.
+> **Tugas Besar Natural Language Processing (NLP) — Semester 7**  
+> Proyek *web scraping*, kurasi, dan pelabelan otomatis dataset teks lowongan magang & *entry-level* teknologi berbahasa Indonesia untuk klasifikasi multi-domain.
+
+### 👤 Identitas Mahasiswa
+| Data | Keterangan |
+| :--- | :--- |
+| **Nama** | **Daffa Najmudin Hanif** |
+| **NIM** | **1237050114** |
+| **Kelas** | **A** |
+| **Mata Kuliah** | **Natural Language Processing (NLP)** |
+| **Semester** | **7** |
 
 ---
 
