@@ -8,7 +8,13 @@ from typing import Any, Dict, List, Optional
 
 from src import DOMAIN_DESCRIPTIONS, DOMAIN_DISPLAY, DOMAIN_LABELS
 from src.predictor import CareerMapModels
-from src.skills import SKILL_LEARNING_GUIDE, analyze_skill_gap, parse_user_skills, temukan_skill
+from src.skills import (
+    SKILL_LEARNING_GUIDE,
+    analyze_skill_gap,
+    parse_user_skills,
+    temukan_skill,
+    temukan_soft_skill,
+)
 
 
 @dataclass
@@ -84,15 +90,19 @@ class CareerMapAgent:
             )
         )
 
-        # STEP 3 — Reasoning: Skill Extraction & Market-Weighted Gap Analysis
+        # STEP 3 — Reasoning: Skill Extraction (Hard + Soft Skills) & Market-Weighted Gap Analysis
         user_skills = parse_user_skills(skills_text, cv_text)
         target_skills = temukan_skill(target_text) if has_target_job else set()
+        target_soft_skills = sorted(temukan_soft_skill(target_text)) if has_target_job else []
+        user_soft_skills = sorted(temukan_soft_skill(profile_text))
         gap = analyze_skill_gap(
             user_skills=user_skills,
             target_skills=target_skills,
             domain=domain,
             market_stats=self.models.market_stats,
         )
+        gap["target_soft_skills"] = target_soft_skills
+        gap["user_soft_skills"] = user_soft_skills
         trace.append(
             AgentStep(
                 step_no=3,

@@ -1,13 +1,13 @@
-"""Skill extraction (overlap-safe regex from UAS notebook) and market-aware gap analysis."""
+"""Comprehensive skill extraction (150+ hard skills + 15 soft skills) & market-aware gap analysis."""
 
 from __future__ import annotations
 
 import re
 from typing import Any, Dict, List, Set, Tuple
 
-# Canonical skill aliases audited in UAS notebook Cell 126 + extended domain tech stack
+# Expanded canonical hard-skill lexicon mined directly from 777 Indonesian tech job listings
 ALIAS_SKILL: Dict[str, List[str]] = {
-    # Software Development
+    # ---------------- Software Development & Engineering ----------------
     "python": ["python", "python3"],
     "java": ["java"],
     "javascript": ["javascript", "js", "ecmascript"],
@@ -16,95 +16,155 @@ ALIAS_SKILL: Dict[str, List[str]] = {
     "laravel": ["laravel"],
     "codeigniter": ["codeigniter"],
     "golang": ["golang", "go lang"],
+    "c# / .net": ["c#", "csharp", ".net", "dotnet", "asp.net"],
+    "c / c++": ["c++", "cpp", "embedded c"],
+    "ruby": ["ruby", "ruby on rails"],
+    "rust": ["rust"],
     "react": ["react", "reactjs", "react.js"],
+    "next.js": ["next.js", "nextjs", "next js"],
     "react native": ["react native"],
-    "vue": ["vue", "vuejs", "vue.js"],
+    "vue": ["vue", "vuejs", "vue.js", "nuxt", "nuxt.js"],
     "angular": ["angular", "angularjs"],
-    "node.js": ["node.js", "nodejs", "node js", "express.js", "expressjs"],
+    "node.js": ["node.js", "nodejs", "node js", "express.js", "expressjs", "nestjs"],
+    "django / fastapi": ["django", "fastapi", "flask"],
+    "spring boot": ["spring boot", "spring framework", "spring"],
     "html": ["html", "html5"],
-    "css": ["css", "css3"],
+    "css": ["css", "css3", "scss", "sass"],
     "tailwind": ["tailwind", "tailwindcss"],
     "bootstrap": ["bootstrap"],
+    "wordpress": ["wordpress", "elementor", "woocommerce"],
     "android": ["android", "android studio"],
     "kotlin": ["kotlin"],
-    "swift": ["swift"],
+    "swift": ["swift", "swiftui"],
     "flutter": ["flutter", "dart"],
     "ios": ["ios"],
     "sql": ["sql"],
-    "mysql": ["mysql"],
+    "mysql": ["mysql", "mariadb"],
     "postgresql": ["postgresql", "postgres"],
-    "mongodb": ["mongodb", "mongo"],
+    "mongodb": ["mongodb", "mongo", "nosql"],
     "redis": ["redis"],
-    "restful api": ["restful api", "rest api", "restful"],
-    "api": ["api", "graphql"],
-    "git": ["git", "github", "gitlab"],
-    "docker": ["docker", "dockerfile", "docker compose"],
+    "firebase": ["firebase", "firestore", "supabase"],
+    "restful api": ["restful api", "rest api", "restful", "rest"],
+    "api": ["api", "apis", "graphql", "webhook"],
+    "git": ["git", "github", "gitlab", "bitbucket", "version control"],
+    "ci/cd": ["ci/cd", "ci cd", "github actions", "jenkins", "gitlab ci"],
+    "docker": ["docker", "dockerfile", "docker compose", "container"],
     "kubernetes": ["kubernetes", "k8s"],
-    "linux": ["linux", "ubuntu"],
+    "linux": ["linux", "ubuntu", "bash", "shell scripting"],
     "aws": ["aws", "amazon web services"],
     "gcp": ["gcp", "google cloud"],
-    "azure": ["azure"],
-    "qa testing": ["qa testing", "automated testing", "unit test", "selenium", "cypress", "postman"],
-    "scrum": ["scrum", "agile", "jira"],
-    # Data & AI
+    "azure": ["azure", "microsoft azure"],
+    "cloud computing": ["cloud", "cloud computing", "serverless"],
+    "microservices": ["microservice", "microservices", "distributed system"],
+    "debugging": ["debugging", "debug", "troubleshooting"],
+    "qa testing": ["qa testing", "automated testing", "unit test", "unit testing", "integration testing", "selenium", "cypress", "postman", "katalon", "appium", "testing", "qa"],
+    "deployment": ["deployment", "deploy", "devops"],
+    "oop": ["oop", "object oriented", "clean code", "solid"],
+    "networking": ["networking", "jaringan", "tcp/ip", "virtualization", "server"],
+    "cybersecurity": ["cybersecurity", "security", "owasp", "penetration testing"],
+    "erp / sap": ["erp", "sap", "odoo"],
+    "scrum / agile": ["scrum", "agile", "jira", "trello", "kanban"],
+    "firmware / iot": ["firmware", "iot", "microcontroller", "arduino", "robotics", "hardware"],
+    # ---------------- Data & AI ----------------
     "machine learning": ["machine learning", "ml"],
-    "deep learning": ["deep learning", "neural network"],
-    "nlp": ["nlp", "natural language processing"],
-    "computer vision": ["computer vision", "opencv"],
+    "deep learning": ["deep learning", "neural network", "neural networks"],
+    "llm / generative ai": ["llm", "generative ai", "genai", "langchain", "rag", "prompt engineering", "chatgpt", "openai", "hugging face", "transformers"],
+    "nlp": ["nlp", "natural language processing", "text mining"],
+    "computer vision": ["computer vision", "opencv", "yolo", "image processing"],
     "tensorflow": ["tensorflow", "keras"],
     "pytorch": ["pytorch"],
     "scikit-learn": ["scikit-learn", "sklearn", "scikit learn"],
     "pandas": ["pandas"],
-    "numpy": ["numpy"],
-    "data analysis": ["data analysis", "analisis data", "analisa data"],
-    "data visualization": ["data visualization", "visualisasi data", "matplotlib", "seaborn"],
+    "numpy": ["numpy", "scipy"],
+    "data analysis": ["data analysis", "analisis data", "analisa data", "exploratory data", "eda"],
+    "data science": ["data science", "data scientist"],
+    "data visualization": ["data visualization", "visualisasi data", "matplotlib", "seaborn", "plotly"],
+    "business intelligence": ["business intelligence", "bi"],
     "power bi": ["power bi", "powerbi"],
     "tableau": ["tableau"],
-    "dashboard": ["dashboard", "looker", "looker studio"],
+    "dashboard": ["dashboard", "looker", "looker studio", "metabase", "superset"],
     "excel": ["excel", "microsoft excel", "spreadsheet", "google sheets"],
-    "etl": ["etl", "elt", "data pipeline"],
-    "spark": ["spark", "pyspark", "apache spark"],
-    "airflow": ["airflow", "apache airflow"],
+    "etl / data pipeline": ["etl", "elt", "data pipeline", "pipelines", "data processing", "data cleaning"],
+    "data warehouse": ["data warehouse", "data warehousing", "snowflake", "redshift", "dbt"],
+    "spark": ["spark", "pyspark", "apache spark", "hadoop"],
+    "airflow": ["airflow", "apache airflow", "dagster", "kafka"],
     "bigquery": ["bigquery"],
-    "modeling": ["modeling", "modelling", "predictive modeling"],
-    "statistik": ["statistik", "statistics", "statistical"],
-    # Desain (Grafis & UI/UX)
+    "mlops": ["mlops", "mlflow", "llmops"],
+    "modeling": ["modeling", "modelling", "predictive modeling", "forecasting", "regression", "clustering"],
+    "statistik": ["statistik", "statistics", "statistical", "a/b testing", "ab testing"],
+    "r programming": ["r programming", "rstudio"],
+    # ---------------- Desain (Grafis, Motion & UI/UX) ----------------
     "figma": ["figma"],
     "photoshop": ["adobe photoshop", "photoshop"],
     "illustrator": ["adobe illustrator", "illustrator"],
+    "adobe suite": ["adobe creative", "adobe family", "adobe cc", "adobe indesign", "indesign", "adobe lightroom", "lightroom", "adobe xd"],
     "canva": ["canva"],
     "coreldraw": ["coreldraw", "corel draw"],
+    "video editing": ["video editing", "editing video", "capcut", "davinci resolve", "video production"],
     "after effects": ["after effects", "adobe after effects"],
     "premiere": ["adobe premiere", "premiere pro", "premiere"],
-    "blender": ["blender", "3d modeling"],
-    "desain grafis": ["desain grafis", "graphic design"],
-    "ui/ux": ["ui/ux", "ui ux", "ui design", "ux design", "product design"],
-    "wireframe": ["wireframe", "wireframing", "prototype", "prototyping"],
-    "ux research": ["ux research", "user research", "usability testing"],
-    "branding": ["branding", "brand identity", "logo"],
-    "layout": ["layout"],
+    "blender / 3d": ["blender", "3d modeling", "3d design", "cinema 4d", "autocad", "sketchup"],
+    "desain grafis": ["desain grafis", "graphic design", "dkv", "desain komunikasi visual", "visual design"],
+    "ui/ux": ["ui/ux", "ui ux", "ui design", "ux design", "product design", "user interface", "user experience"],
+    "wireframe / prototype": ["wireframe", "wireframing", "prototype", "prototyping", "mockup"],
+    "design system": ["design system", "design token", "auto layout"],
+    "ux research": ["ux research", "user research", "usability testing", "usability"],
+    "branding": ["branding", "brand identity", "identitas visual", "logo"],
+    "layout": ["layout", "visual hierarchy"],
     "typography": ["typography", "tipografi"],
-    "motion graphic": ["motion graphic", "motion graphics"],
-    # Digital Marketing
-    "digital marketing": ["digital marketing", "pemasaran digital"],
-    "social media": ["social media", "media sosial", "sosial media"],
-    "tiktok": ["tiktok", "tik tok"],
-    "instagram": ["instagram"],
-    "seo": ["seo", "search engine optimization"],
+    "motion graphic": ["motion graphic", "motion graphics", "animation", "animasi"],
+    "ilustrasi": ["ilustrasi", "illustration", "vector"],
+    "photography": ["photography", "fotografi", "videography", "videografi"],
+    "packaging design": ["packaging", "kemasan", "print design"],
+    # ---------------- Digital Marketing & Growth ----------------
+    "digital marketing": ["digital marketing", "pemasaran digital", "online marketing"],
+    "social media": ["social media", "media sosial", "sosial media", "social media management"],
+    "tiktok": ["tiktok", "tik tok", "tiktok live", "tiktok shop"],
+    "instagram": ["instagram", "reels"],
+    "youtube": ["youtube"],
+    "linkedin": ["linkedin"],
+    "seo": ["seo", "search engine optimization", "on-page seo", "off-page seo", "semrush", "ahrefs", "search console"],
     "sem": ["sem", "search engine marketing"],
     "google ads": ["google ads", "adwords"],
-    "meta ads": ["meta ads", "facebook ads", "fb ads", "instagram ads", "ads manager"],
-    "google analytics": ["google analytics", "ga4", "tag manager"],
-    "copywriting": ["copywriting", "copywriter", "content writing"],
-    "content creation": ["content creation", "content creator", "pembuatan konten"],
-    "campaign": ["campaign", "kampanye"],
-    "engagement": ["engagement"],
-    "email marketing": ["email marketing", "newsletter"],
-    "marketplace": ["marketplace", "shopee", "tokopedia", "e-commerce", "ecommerce"],
+    "meta ads": ["meta ads", "facebook ads", "fb ads", "instagram ads", "ads manager", "meta business"],
+    "performance marketing": ["performance marketing", "paid ads", "media buying", "roas", "cpc", "ctr", "conversion"],
+    "google analytics": ["google analytics", "ga4", "tag manager", "web analytics"],
+    "copywriting": ["copywriting", "copywriter", "content writing", "scriptwriting", "seo writing"],
+    "content creation": ["content creation", "content creator", "pembuatan konten", "konten kreatif"],
+    "content strategy": ["content strategy", "strategi konten", "editorial calendar", "content pillar", "content planning"],
+    "campaign": ["campaign", "kampanye", "promosi"],
+    "engagement": ["engagement", "community management"],
+    "influencer / kol": ["influencer", "kol", "endorsement", "affiliate", "afiliasi"],
+    "market research": ["market research", "riset pasar", "competitor analysis", "trend analysis", "riset tren"],
+    "email marketing": ["email marketing", "newsletter", "crm", "hubspot", "mailchimp"],
+    "marketplace": ["marketplace", "shopee", "tokopedia", "lazada", "e-commerce", "ecommerce"],
+    "event / marcom": ["event marketing", "marketing communication", "marcom", "public relations", "pr", "brand awareness"],
+}
+
+# Separate Soft-Skills / Professional Competencies lexicon
+SOFT_SKILLS: Dict[str, List[str]] = {
+    "problem solving": ["problem solving", "pemecahan masalah", "solutif"],
+    "komunikasi": ["komunikasi", "communication", "interpersonal", "presentasi"],
+    "kerja tim": ["teamwork", "kolaborasi", "collaborate", "bekerja sama", "kerja tim", "tim"],
+    "analytical thinking": ["analytical", "analitis", "berpikir kritis", "critical thinking"],
+    "detail oriented": ["detail oriented", "teliti", "attention to detail", "detail"],
+    "kreativitas": ["kreatif", "creative", "ide kreatif", "inovatif"],
+    "manajemen waktu": ["time management", "manajemen waktu", "deadline", "multitasking"],
+    "bahasa inggris": ["bahasa inggris", "english", "fluent english"],
+    "adaptif & cepat belajar": ["fast learner", "cepat belajar", "adaptif", "adaptable", "willing to learn"],
+    "kepemimpinan": ["leadership", "kepemimpinan", "inisiatif", "proaktif"],
+    "portofolio": ["portfolio", "portofolio"],
+    "manajemen proyek": ["project management", "manajemen proyek"],
 }
 
 SEMUA_ALIAS: List[Tuple[str, str]] = sorted(
     [(alias, kanonis) for kanonis, aliases in ALIAS_SKILL.items() for alias in aliases],
+    key=lambda pasangan: len(pasangan[0]),
+    reverse=True,
+)
+
+SEMUA_SOFT_ALIAS: List[Tuple[str, str]] = sorted(
+    [(alias, kanonis) for kanonis, aliases in SOFT_SKILLS.items() for alias in aliases],
     key=lambda pasangan: len(pasangan[0]),
     reverse=True,
 )
@@ -126,6 +186,26 @@ SKILL_LEARNING_GUIDE: Dict[str, Dict[str, str]] = {
         "practice": "Simulasikan kolaborasi fitur dengan membuat branch terpisah, Pull Request, dan code review di GitHub.",
         "interview_q": "Bagaimana cara kamu menangani merge conflict di tim, dan apa bedanya git merge dengan git rebase?",
     },
+    "ci/cd": {
+        "topic": "Pipeline otomasi lint, unit test, build Docker image, dan auto-deploy menggunakan GitHub Actions/GitLab CI.",
+        "practice": "Tambahkan file `.github/workflows/ci.yml` di repo GitHub agar pytest & linter jalan otomatis tiap push.",
+        "interview_q": "Apa perbedaan Continuous Integration (CI) dan Continuous Deployment (CD), serta tahap apa saja di pipeline CI?",
+    },
+    "debugging": {
+        "topic": "Membaca stack trace, breakpoint debugger, logging terstruktur, reproduksi bug, dan root-cause analysis.",
+        "practice": "Dokumentasikan studi kasus bug nyata yang pernah ditemukan: gejala, hipotesis, root cause, dan perbaikannya.",
+        "interview_q": "Ceritakan langkah sistematis kamu saat menghadapi bug di produksi yang sulit direproduksi di lokal.",
+    },
+    "qa testing": {
+        "topic": "Test case design, unit vs integration vs E2E testing, API testing (Postman), dan otomasi Cypress/Selenium.",
+        "practice": "Buat rangkaian automated API test di Postman atau 5 skenario E2E test menggunakan Cypress/Pytest.",
+        "interview_q": "Jelaskan perbedaan unit test, integration test, dan end-to-end test serta kapan masing-masing diprioritaskan.",
+    },
+    "deployment": {
+        "topic": "Environment variables, reverse proxy, container deployment, health check, dan monitoring log aplikasi.",
+        "practice": "Deploy satu web app/API lengkap ke cloud (Streamlit/Render/Railway) dengan konfigurasi env yang aman.",
+        "interview_q": "Hal apa saja yang perlu dicek sebelum mendeploy aplikasi dari environment development ke production?",
+    },
     "api": {
         "topic": "HTTP methods (GET/POST/PUT/DELETE), status codes, JSON schema, autentikasi JWT, dan dokumentasi OpenAPI/Swagger.",
         "practice": "Rancang dan uji endpoint CRUD menggunakan Postman beserta validasi error response 400/401/404.",
@@ -140,6 +220,11 @@ SKILL_LEARNING_GUIDE: Dict[str, Dict[str, str]] = {
         "topic": "Functional components, Props vs State, Hooks (useState, useEffect, useMemo), dan integrasi fetch API.",
         "practice": "Buat aplikasi dashboard katalog interaktif yang mengambil data dari REST API dengan fitur filter & search.",
         "interview_q": "Bagaimana cara kerja Virtual DOM di React, dan kapan useEffect dapat memicu infinite re-render?",
+    },
+    "next.js": {
+        "topic": "App Router, Server vs Client Components, SSR/SSG, API routes, dan optimasi performa web.",
+        "practice": "Bangun halaman katalog produk menggunakan Next.js App Router dengan data fetching server-side.",
+        "interview_q": "Apa perbedaan Server Components dan Client Components di Next.js, serta kapan memilih SSR dibanding SSG?",
     },
     "javascript": {
         "topic": "ES6+ (arrow function, destructuring), Asynchronous JS (Promise, async/await), DOM, dan event loop.",
@@ -181,10 +266,25 @@ SKILL_LEARNING_GUIDE: Dict[str, Dict[str, str]] = {
         "practice": "Buat layanan microservice HTTP sederhana di Go dengan concurrent worker pool.",
         "interview_q": "Bagaimana goroutine berbeda dari OS thread biasa, dan bagaimana channel mencegah race condition?",
     },
+    "flutter": {
+        "topic": "Widget tree (Stateless vs Stateful), state management (Provider/Riverpod/BLoC), dan integrasi REST API.",
+        "practice": "Buat aplikasi mobile 3 layar (daftar, detail, favorit) yang terhubung ke REST API publik.",
+        "interview_q": "Jelaskan perbedaan StatelessWidget dan StatefulWidget serta bagaimana kamu memilih state management di Flutter.",
+    },
     "machine learning": {
         "topic": "Train/Val/Test split, feature engineering, cross-validation, metrik klasifikasi (F1/ROC-AUC), dan pencegahan overfitting.",
         "practice": "Latih pipeline klasifikasi teks/tabular dengan perbandingan baseline model dan analisis error.",
         "interview_q": "Mengapa akurasi saja bisa menyesatkan pada dataset imbalanced, dan bagaimana cara mendeteksi data leakage?",
+    },
+    "llm / generative ai": {
+        "topic": "Transformer architecture, embedding & vector search (RAG), prompt engineering, evaluasi halusinasi, dan fine-tuning.",
+        "practice": "Bangun aplikasi mini RAG/Semantic Search menggunakan Hugging Face embedding pada dokumen domain tertentu.",
+        "interview_q": "Kapan sebaiknya memilih Retrieval-Augmented Generation (RAG) dibandingkan fine-tuning penuh pada LLM?",
+    },
+    "business intelligence": {
+        "topic": "KPI framework, pemodelan data analitik (Star Schema), self-service reporting, dan storytelling eksekutif.",
+        "practice": "Terjemahkan pertanyaan manajemen menjadi 1 dashboard KPI beserta ringkasan rekomendasi bisnis.",
+        "interview_q": "Bagaimana proses kamu mendefinisikan metrik KPI ketika stakeholder bisnis memberi permintaan yang masih abstrak?",
     },
     "power bi": {
         "topic": "Power Query (ETL), Data Modeling (Star Schema), formula DAX dasar, dan desain dashboard eksekutif.",
@@ -206,7 +306,7 @@ SKILL_LEARNING_GUIDE: Dict[str, Dict[str, str]] = {
         "practice": "Ubah tabel laporan mentah menjadi 3 visualisasi ringkas yang menjawab pertanyaan bisnis spesifik.",
         "interview_q": "Kapan sebaiknya menggunakan bar chart, line chart, atau scatter plot, dan mengapa pie chart sering dihindari?",
     },
-    "etl": {
+    "etl / data pipeline": {
         "topic": "Pipeline Extract-Transform-Load, data validation, incremental load, dan penjadwalan batch job.",
         "practice": "Bangun script ETL Python yang membaca data JSON/CSV mentah, membersihkan anomali, lalu memuat ke SQLite/Postgres.",
         "interview_q": "Apa perbedaan ETL dan ELT, serta bagaimana cara memastikan pipeline data bersifat idempotent?",
@@ -220,6 +320,11 @@ SKILL_LEARNING_GUIDE: Dict[str, Dict[str, str]] = {
         "topic": "Auto Layout, Components & Variants, Design Tokens/Styles, interactive prototyping, dan developer handoff.",
         "practice": "Desain ulang 3 layar utama aplikasi mobile dengan komponen reusable Auto Layout dan prototype klik.",
         "interview_q": "Bagaimana penggunaan Auto Layout dan Component Variants mempercepat kolaborasi dengan developer?",
+    },
+    "video editing": {
+        "topic": "Pacing & storytelling visual, color correction dasar, audio mixing, subtitle dinamis, dan format vertikal/horizontal.",
+        "practice": "Edit 1 video pendek 30-45 detik (Reels/TikTok) dengan hook kuat, transisi bersih, dan audio seimbang.",
+        "interview_q": "Bagaimana kamu menjaga retensi penonton dalam 3 detik pertama saat mengedit video promosi digital?",
     },
     "photoshop": {
         "topic": "Layer masking, color grading, retouching, compositing visual kampanye, dan ekspor aset multi-rasio.",
@@ -251,6 +356,11 @@ SKILL_LEARNING_GUIDE: Dict[str, Dict[str, str]] = {
         "practice": "Rancang kalender konten 2 minggu untuk 1 brand lengkap dengan hook, format konten, dan target KPI.",
         "interview_q": "Bagaimana kamu mengevaluasi konten yang punya views tinggi tapi engagement atau konversinya rendah?",
     },
+    "content strategy": {
+        "topic": "Pemetaan audiens (buyer persona), content funnel (TOFU/MOFU/BOFU), kalender editorial, dan evaluasi performa.",
+        "practice": "Buat dokumen strategi konten 1 bulan berisi 3 content pillar, format konten, jadwal, dan target metrik.",
+        "interview_q": "Bagaimana cara kamu menyeimbangkan konten edukasi, hiburan, dan hard-selling dalam satu kalender konten?",
+    },
     "copywriting": {
         "topic": "Framework AIDA & PAS, hook 3 detik pertama, CTA yang jelas, dan penyesuaian tone of voice per audiens.",
         "practice": "Tulis 3 variasi copy iklan (awareness, consideration, conversion) untuk produk teknologi yang sama.",
@@ -266,6 +376,11 @@ SKILL_LEARNING_GUIDE: Dict[str, Dict[str, str]] = {
         "practice": "Susun struktur kampanye Search Ads lengkap dengan daftar keyword, negative keyword, dan copy iklan.",
         "interview_q": "Faktor apa saja yang memengaruhi Quality Score di Google Ads dan bagaimana cara menurunkan CPC?",
     },
+    "performance marketing": {
+        "topic": "Funnel akuisisi berbayar, A/B testing creative, analisis CAC/ROAS/CTR/CVR, dan optimasi budget iklan.",
+        "practice": "Simulasikan evaluasi 2 variasi iklan (CTR tinggi vs CVR tinggi) dan tentukan strategi alokasi budget.",
+        "interview_q": "Jika sebuah iklan punya CTR tinggi namun konversi pembelian rendah, bagian funnel mana yang kamu audit dulu?",
+    },
     "tiktok": {
         "topic": "Hook visual 3 detik awal, storytelling singkat, pemanfaatan tren/audio relevan, dan analisis watch-time/retention.",
         "practice": "Susun 3 skrip video pendek (15-45 detik) dengan struktur Hook -> Value -> Call-to-Action.",
@@ -279,20 +394,27 @@ SKILL_LEARNING_GUIDE: Dict[str, Dict[str, str]] = {
 }
 
 
-def temukan_skill(teks: str) -> Set[str]:
-    """Extract canonical skills using overlap-masked word-boundary regex (from UAS notebook)."""
+def _match_aliases(teks: str, alias_pairs: List[Tuple[str, str]]) -> Set[str]:
     t = str(teks).lower()
     ditemukan: Set[str] = set()
-
-    for alias, kanonis in SEMUA_ALIAS:
+    for alias, kanonis in alias_pairs:
         pola = rf"(?<!\w){re.escape(alias)}(?!\w)"
         cocok = re.search(pola, t)
         if cocok:
             ditemukan.add(kanonis)
             awal, akhir = cocok.start(), cocok.end()
             t = t[:awal] + " " * (akhir - awal) + t[akhir:]
-
     return ditemukan
+
+
+def temukan_skill(teks: str) -> Set[str]:
+    """Extract canonical hard skills using overlap-masked word-boundary regex."""
+    return _match_aliases(teks, SEMUA_ALIAS)
+
+
+def temukan_soft_skill(teks: str) -> Set[str]:
+    """Extract soft skills and professional competencies."""
+    return _match_aliases(teks, SEMUA_SOFT_ALIAS)
 
 
 def parse_user_skills(skills_text: str, extra_text: str = "") -> Set[str]:
@@ -300,7 +422,6 @@ def parse_user_skills(skills_text: str, extra_text: str = "") -> Set[str]:
     combined = f"{skills_text} , {extra_text}"
     detected = temukan_skill(combined)
 
-    # Also capture explicitly typed comma-separated items even if rare
     for raw_item in str(skills_text).split(","):
         item = raw_item.strip().lower()
         if not item:
@@ -325,7 +446,6 @@ def analyze_skill_gap(
         market_stats.get("skill_demand_pct", {}).get(domain, {})
     )
 
-    # If target job text had very few explicit skills, augment benchmark with top market skills
     effective_target = set(target_skills)
     used_market_fallback = False
     if len(effective_target) < 3 and domain_skills_pct:

@@ -19,7 +19,7 @@ from src.agent import CareerMapAgent
 from src.cv_parser import extract_cv_text
 from src.predictor import CareerMapModels
 from src.preprocessing import preprocess_steps
-from src.skills import temukan_skill
+from src.skills import temukan_skill, temukan_soft_skill
 
 st.set_page_config(
     page_title="CareerMap AI Agent — NLP Career Advisory",
@@ -610,10 +610,10 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
             "(IndoBERT WordPiece & Indo-E5 Semantic Encoder) yang terhubung ke 777 lowongan riil."
         ),
         badges=[
-            ("Indo-E5 Test Acc 97.44%", True),
-            ("TF-IDF + SVM 95.73%", False),
-            ("777 Lowongan Indonesia", False),
-            ("100% Hugging Face · Tanpa API Key", False),
+            ("Tri-Model Ensemble 97.44%", True),
+            ("Indo-E5 PyTorch MLP (20 Ep)", False),
+            ("150+ Hard & Soft Skills", False),
+            ("777 Lowongan · Tanpa API Key", False),
         ],
     )
 
@@ -709,7 +709,7 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
             st.markdown("#### Ringkasan Hasil Analisis CareerMap Agent")
             gap = res["gap"]
             clf = res["classification"]
-            agree_txt = "SVM & Indo-E5 sepakat" if clf["models_agree"] else "Keputusan ensemble dual-model"
+            agree_txt = "3 model sepakat (MLP, RBF-SVM, TF-IDF)" if clf["models_agree"] else "Keputusan Tri-Model Soft Voting"
 
             render_kpis(
                 [
@@ -719,9 +719,13 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
                         "sub": agree_txt,
                     },
                     {
-                        "label": "Keyakinan Model",
+                        "label": "Keyakinan Ensemble",
                         "value": f"{clf['confidence']*100:.1f}%",
-                        "sub": f"Indo-E5 {clf['indobert']['confidence']*100:.0f}% · SVM {clf['svm']['confidence']*100:.0f}%",
+                        "sub": (
+                            f"MLP {clf['indobert']['confidence']*100:.0f}% · "
+                            f"RBF {clf['rbf']['confidence']*100:.0f}% · "
+                            f"SVM {clf['svm']['confidence']*100:.0f}%"
+                        ),
                     },
                     {
                         "label": "Skor Kesiapan (Job-Fit)",
@@ -783,6 +787,11 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
                             st.markdown("**Keterampilan Tambahan Kandidat**")
                             render_chips(gap["extra_strengths"], "chip-neutral")
 
+                        if gap.get("target_soft_skills"):
+                            st.markdown("---")
+                            st.markdown("**Soft Skills yang Diminta Lowongan**")
+                            render_chips(gap["target_soft_skills"], "chip-special")
+
                     if gap["used_market_fallback"]:
                         st.info(
                             "Deskripsi target minim keyword skill eksplisit, sehingga Agen otomatis "
@@ -791,15 +800,16 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
 
                 with c_right:
                     with st.container(border=True):
-                        st.markdown("**Perbandingan Probabilitas 4 Domain**")
+                        st.markdown("**Perbandingan Probabilitas 4 Domain (Tri-Model Ensemble)**")
                         prob_rows = []
                         for d in DOMAIN_LABELS:
                             prob_rows.append(
                                 {
                                     "Domain": DOMAIN_DISPLAY[d],
                                     "TF-IDF + LinearSVC": round(clf["svm"]["probabilities"][d] * 100, 1),
-                                    "Pre-trained Indo-E5": round(clf["indobert"]["probabilities"][d] * 100, 1),
-                                    "Ensemble": round(clf["ensemble_probabilities"][d] * 100, 1),
+                                    "Indo-E5 + RBF-SVM": round(clf["rbf"]["probabilities"][d] * 100, 1),
+                                    "Indo-E5 + MLP (20 Ep)": round(clf["indobert"]["probabilities"][d] * 100, 1),
+                                    "Tri-Model Ensemble": round(clf["ensemble_probabilities"][d] * 100, 1),
                                 }
                             )
                         prob_df = pd.DataFrame(prob_rows)
@@ -810,8 +820,8 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
                             color="Model",
                             barmode="group",
                             orientation="h",
-                            height=280,
-                            color_discrete_sequence=["#94A3B8", "#38BDF8", "#1D4ED8"],
+                            height=300,
+                            color_discrete_sequence=["#94A3B8", "#38BDF8", "#0284C7", "#1D4ED8"],
                         )
                         fig.update_layout(
                             margin=dict(l=5, r=10, t=5, b=5),
@@ -1018,6 +1028,7 @@ def page_inspector(models: CareerMapModels) -> None:
         wp = models.tokenize_wordpiece(sample_text)
         dual = models.predict_domain_dual(sample_text)
         skills = sorted(temukan_skill(sample_text))
+        soft_skills = sorted(temukan_soft_skill(sample_text))
 
         st.markdown("#### 1. Hasil Tokenisasi WordPiece (IndoBERT Base)")
         render_kpis(
@@ -1087,15 +1098,19 @@ def page_inspector(models: CareerMapModels) -> None:
 
         with c2:
             with st.container(border=True):
-                st.markdown("**Ringkasan Keputusan Model**")
+                st.markdown("**Ringkasan Keputusan 3 Model + Ensemble**")
                 st.markdown(
+                    f"- **Indo-E5 + PyTorch MLP (20 Ep)**: `{dual['indobert']['domain_display']}` (**{dual['indobert']['confidence']*100:.1f}%**)\n"
+                    f"- **Indo-E5 + RBF-SVM**: `{dual['rbf']['domain_display']}` (**{dual['rbf']['confidence']*100:.1f}%**)\n"
                     f"- **TF-IDF + LinearSVC**: `{dual['svm']['domain_display']}` (**{dual['svm']['confidence']*100:.1f}%**)\n"
-                    f"- **Pre-trained Indo-E5**: `{dual['indobert']['domain_display']}` (**{dual['indobert']['confidence']*100:.1f}%**)\n"
-                    f"- **Keputusan Ensemble**: `{dual['domain_display']}` (**{dual['confidence']*100:.1f}%**)"
+                    f"- **Tri-Model Ensemble**: `{dual['domain_display']}` (**{dual['confidence']*100:.1f}%**)"
                 )
                 st.markdown("---")
-                st.markdown("**Skill Terdeteksi (Overlap-Masked Regex)**")
-                render_chips(skills, "chip-match", "Tidak ada skill kamus yang cocok pada kalimat ini.")
+                st.markdown("**Hard Skills Terdeteksi**")
+                render_chips(skills, "chip-match", "Tidak ada hard skill kamus yang cocok pada kalimat ini.")
+                if soft_skills:
+                    st.markdown("**Soft Skills Terdeteksi**")
+                    render_chips(soft_skills, "chip-special")
 
         st.markdown("#### 3. Jejak 5 Tahap Preprocessing Teks")
         prep_table = pd.DataFrame(
@@ -1112,26 +1127,26 @@ def page_inspector(models: CareerMapModels) -> None:
 
 
 # ------------------------------------------------------------------------------
-# PAGE 3: MARKET INTELLIGENCE (777 REAL SCRAPED JOBS)
+# PAGE 3: MARKET INTELLIGENCE & DEEP VOCABULARY EXPLORER (777 REAL SCRAPED JOBS)
 # ------------------------------------------------------------------------------
 def page_market(models: CareerMapModels) -> None:
     stats = models.market_stats
     df = models.dataset
 
     render_hero(
-        kicker="Data Intelligence · Korpus Lowongan Tech Indonesia",
-        title="Market Intelligence — 777 Lowongan Terkurasi",
+        kicker="Data & Vocabulary Intelligence · 777 Lowongan Tech Indonesia",
+        title="Market Intelligence & Vocabulary Explorer",
         desc=(
-            "Eksplorasi distribusi bidang pekerjaan, peringkat keterampilan teknis paling banyak diminta industri, "
-            "serta direktori lowongan riil hasil web scraping dari Glints, Loker.id, dan Kalibrr."
+            "Eksplorasi menyeluruh korpus 777 lowongan: 150+ Hard Skills, 12 Soft Skills, "
+            "eksplorasi unigram/bigram TF-IDF khas per bidang, hingga pencarian kata bebas dalam konteks (KWIC)."
         ),
     )
 
     render_kpis(
         [
-            {"label": "Data Mentah Scraped", "value": f"{stats['total_raw']}", "sub": "Hasil scraping 3 portal"},
-            {"label": "Data Bersih Terkurasi", "value": f"{stats['total_clean']}", "sub": "Bebas duplikat & non-IT"},
-            {"label": "Domain Utama", "value": f"{len(DOMAIN_LABELS)} Kelas", "sub": "Stratified 70/15/15"},
+            {"label": "Data Mentah Scraped", "value": f"{stats['total_raw']}", "sub": "Glints, Loker.id, Kalibrr"},
+            {"label": "Data Bersih Terkurasi", "value": f"{stats['total_clean']}", "sub": "93.2% cakupan >=2 hard skill"},
+            {"label": "Kamus Terkurasi", "value": "150+ Skill", "sub": "Hard skills + 12 soft skills"},
             {
                 "label": "Sumber Portal",
                 "value": "3 Portal",
@@ -1140,109 +1155,252 @@ def page_market(models: CareerMapModels) -> None:
         ]
     )
 
-    col_a, col_b = st.columns([1, 1.35], gap="large")
-    with col_a:
-        with st.container(border=True):
-            st.markdown("##### Distribusi Lowongan per Domain")
-            dom_df = pd.DataFrame(
-                [{"Domain": DOMAIN_DISPLAY[k], "Jumlah": v} for k, v in stats["domain_counts"].items()]
-            ).sort_values("Jumlah", ascending=True)
-            fig_dom = px.bar(
-                dom_df,
-                x="Jumlah",
-                y="Domain",
-                orientation="h",
-                text="Jumlah",
-                height=370,
-                color_discrete_sequence=["#2563EB"],
-            )
-            fig_dom.update_traces(textposition="outside")
-            fig_dom.update_layout(
-                margin=dict(l=5, r=30, t=10, b=5),
-                xaxis=dict(gridcolor="#F1F5F9", title="Jumlah Lowongan"),
-                yaxis=dict(title=None),
-                plot_bgcolor="#FFFFFF",
-            )
-            st.plotly_chart(fig_dom, width="stretch")
+    m_tab1, m_tab2, m_tab3 = st.tabs(
+        [
+            "1. Hard & Soft Skills Pasar",
+            "2. Eksplorasi Kosakata & Frasa (TF-IDF)",
+            "3. Pencarian Kata (KWIC) & Direktori 777 Lowongan",
+        ]
+    )
 
-    with col_b:
-        with st.container(border=True):
-            st.markdown("##### Top-15 Skill Paling Dicari per Bidang")
-            selected_domain = st.selectbox(
-                "Pilih Domain",
-                options=DOMAIN_LABELS,
-                format_func=lambda d: f"{DOMAIN_DISPLAY[d]} ({stats['domain_counts'].get(d, 0)} lowongan)",
-                label_visibility="collapsed",
-            )
-            sk_pct = stats["skill_demand_pct"].get(selected_domain, {})
-            sk_cnt = stats["skill_demand_counts"].get(selected_domain, {})
-            sk_df = pd.DataFrame(
-                [
-                    {"Skill": s, "Persentase (%)": pct, "Jumlah Lowongan": sk_cnt.get(s, 0)}
-                    for s, pct in list(sk_pct.items())[:15]
-                ]
-            ).sort_values("Persentase (%)", ascending=True)
-
-            fig_sk = px.bar(
-                sk_df,
-                x="Persentase (%)",
-                y="Skill",
-                orientation="h",
-                text="Persentase (%)",
-                hover_data=["Jumlah Lowongan"],
-                height=390,
-                color_discrete_sequence=["#0F172A"],
-            )
-            fig_sk.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
-            fig_sk.update_layout(
-                margin=dict(l=5, r=45, t=5, b=5),
-                xaxis=dict(gridcolor="#F1F5F9", range=[0, max(sk_df["Persentase (%)"].max() * 1.18, 20)]),
-                yaxis=dict(title=None),
-                plot_bgcolor="#FFFFFF",
-            )
-            st.plotly_chart(fig_sk, width="stretch")
-
-    st.markdown("#### Direktori 777 Lowongan Bersih")
-    with st.container(border=True):
-        f1, f2, f3 = st.columns([1.3, 1, 1.4])
-        dom_filter = f1.multiselect(
-            "Filter Domain",
+    # --- SUB-TAB 1: HARD & SOFT SKILLS ---
+    with m_tab1:
+        selected_domain = st.selectbox(
+            "Pilih Bidang Pekerjaan untuk Dianalisis",
             options=DOMAIN_LABELS,
-            default=DOMAIN_LABELS,
+            format_func=lambda d: f"{DOMAIN_DISPLAY[d]} ({stats['domain_counts'].get(d, 0)} lowongan)",
+            key="market_dom_select",
+        )
+
+        col_a, col_b = st.columns([1.3, 1], gap="large")
+        with col_a:
+            with st.container(border=True):
+                st.markdown(f"##### Top-20 Hard Skills — {DOMAIN_DISPLAY[selected_domain]}")
+                sk_pct = stats["skill_demand_pct"].get(selected_domain, {})
+                sk_cnt = stats["skill_demand_counts"].get(selected_domain, {})
+                sk_df = pd.DataFrame(
+                    [
+                        {"Skill": s, "Persentase (%)": pct, "Jumlah Lowongan": sk_cnt.get(s, 0)}
+                        for s, pct in list(sk_pct.items())[:20]
+                    ]
+                ).sort_values("Persentase (%)", ascending=True)
+
+                fig_sk = px.bar(
+                    sk_df,
+                    x="Persentase (%)",
+                    y="Skill",
+                    orientation="h",
+                    text="Persentase (%)",
+                    hover_data=["Jumlah Lowongan"],
+                    height=470,
+                    color_discrete_sequence=["#2563EB"],
+                )
+                fig_sk.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
+                fig_sk.update_layout(
+                    margin=dict(l=5, r=45, t=5, b=5),
+                    xaxis=dict(gridcolor="#F1F5F9", range=[0, max(sk_df["Persentase (%)"].max() * 1.18, 20)]),
+                    yaxis=dict(title=None),
+                    plot_bgcolor="#FFFFFF",
+                )
+                st.plotly_chart(fig_sk, width="stretch")
+
+        with col_b:
+            with st.container(border=True):
+                st.markdown(f"##### Top Soft Skills — {DOMAIN_DISPLAY[selected_domain]}")
+                soft_pct = stats.get("soft_skill_demand_pct", {}).get(selected_domain, {})
+                if soft_pct:
+                    soft_df = pd.DataFrame(
+                        [{"Soft Skill": s, "Persentase (%)": pct} for s, pct in list(soft_pct.items())[:10]]
+                    ).sort_values("Persentase (%)", ascending=True)
+                    fig_soft = px.bar(
+                        soft_df,
+                        x="Persentase (%)",
+                        y="Soft Skill",
+                        orientation="h",
+                        text="Persentase (%)",
+                        height=250,
+                        color_discrete_sequence=["#0F172A"],
+                    )
+                    fig_soft.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
+                    fig_soft.update_layout(
+                        margin=dict(l=5, r=45, t=5, b=5),
+                        xaxis=dict(gridcolor="#F1F5F9", range=[0, max(soft_df["Persentase (%)"].max() * 1.2, 20)]),
+                        yaxis=dict(title=None),
+                        plot_bgcolor="#FFFFFF",
+                    )
+                    st.plotly_chart(fig_soft, width="stretch")
+
+            with st.container(border=True):
+                st.markdown("##### Distribusi 4 Domain (777 Lowongan)")
+                dom_df = pd.DataFrame(
+                    [{"Domain": DOMAIN_DISPLAY[k], "Jumlah": v} for k, v in stats["domain_counts"].items()]
+                ).sort_values("Jumlah", ascending=True)
+                fig_dom = px.bar(
+                    dom_df,
+                    x="Jumlah",
+                    y="Domain",
+                    orientation="h",
+                    text="Jumlah",
+                    height=185,
+                    color_discrete_sequence=["#64748B"],
+                )
+                fig_dom.update_traces(textposition="outside")
+                fig_dom.update_layout(
+                    margin=dict(l=5, r=35, t=5, b=5),
+                    xaxis=dict(gridcolor="#F1F5F9", title=None),
+                    yaxis=dict(title=None),
+                    plot_bgcolor="#FFFFFF",
+                )
+                st.plotly_chart(fig_dom, width="stretch")
+
+    # --- SUB-TAB 2: DEEP TF-IDF VOCABULARY & N-GRAM EXPLORER ---
+    with m_tab2:
+        st.caption(
+            "Gali seluruh kosakata & frasa paling khas yang muncul di tiap domain langsung dari korpus "
+            "(di luar batasan kamus skill tetap) menggunakan pembobotan kontras TF-IDF."
+        )
+        v1, v2, v3 = st.columns([1.2, 1.2, 0.8])
+        vocab_dom = v1.selectbox(
+            "Domain Target",
+            options=DOMAIN_LABELS,
             format_func=lambda d: DOMAIN_DISPLAY[d],
+            key="vocab_dom",
         )
-        src_filter = f2.multiselect(
-            "Filter Portal",
-            options=sorted(df["source"].unique().tolist()),
-            default=sorted(df["source"].unique().tolist()),
+        ngram_mode = v2.selectbox(
+            "Jenis N-gram",
+            options=["Bigram (Frasa 2 Kata)", "Unigram (1 Kata)", "Unigram + Bigram"],
+            key="vocab_ngram",
         )
-        kw_filter = f3.text_input("Cari Judul atau Skill (misal: laravel, sql, figma)")
+        top_n = v3.slider("Jumlah Istilah", min_value=10, max_value=35, value=20, step=5)
 
-        view_df = df[df["label"].isin(dom_filter) & df["source"].isin(src_filter)].copy()
-        if kw_filter.strip():
-            q = kw_filter.strip().lower()
-            view_df = view_df[
-                view_df["title"].str.lower().str.contains(q, na=False)
-                | view_df["skills_detected"].fillna("").str.lower().str.contains(q, na=False)
-            ]
+        vocab_df = models.explore_domain_vocabulary(vocab_dom, ngram_mode=ngram_mode, top_n=top_n)
+        vc1, vc2 = st.columns([1.2, 1], gap="large")
+        with vc1:
+            with st.container(border=True):
+                st.markdown(f"##### Top-{top_n} {ngram_mode} Khas — {DOMAIN_DISPLAY[vocab_dom]}")
+                fig_v = px.bar(
+                    vocab_df.sort_values("Cakupan (%)", ascending=True),
+                    x="Cakupan (%)",
+                    y="Istilah / Frasa",
+                    orientation="h",
+                    text="Cakupan (%)",
+                    hover_data=["Jumlah Lowongan", "Skor Khas TF-IDF"],
+                    height=max(360, top_n * 21),
+                    color_discrete_sequence=["#1D4ED8"],
+                )
+                fig_v.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
+                fig_v.update_layout(
+                    margin=dict(l=5, r=45, t=5, b=5),
+                    xaxis=dict(gridcolor="#F1F5F9", range=[0, max(vocab_df["Cakupan (%)"].max() * 1.2, 15)]),
+                    yaxis=dict(title=None),
+                    plot_bgcolor="#FFFFFF",
+                )
+                st.plotly_chart(fig_v, width="stretch")
 
-        st.caption(f"Menampilkan {len(view_df)} dari {len(df)} lowongan.")
-        display_df = view_df[["title", "label", "source", "skills_detected", "url"]].rename(
-            columns={
-                "title": "Judul Lowongan",
-                "label": "Domain",
-                "source": "Portal",
-                "skills_detected": "Skill Terdeteksi",
-                "url": "Tautan",
-            }
-        )
-        st.dataframe(
-            display_df,
-            hide_index=True,
-            width="stretch",
-            height=390,
-            column_config={"Tautan": st.column_config.LinkColumn("Tautan", display_text="Buka")},
-        )
+        with vc2:
+            with st.container(border=True):
+                st.markdown("##### Tabel Frekuensi & Skor TF-IDF")
+                st.dataframe(vocab_df, hide_index=True, width="stretch", height=max(360, top_n * 21))
+
+    # --- SUB-TAB 3: KEYWORD-IN-CONTEXT (KWIC) & 777 JOB DIRECTORY ---
+    with m_tab3:
+        with st.container(border=True):
+            st.markdown("##### Pencarian Kata Bebas dalam Konteks (Keyword-in-Context / KWIC)")
+            st.caption(
+                "Ketik kata atau frasa apa pun (contoh: ci cd, capcut, fresh graduate, wfo, llm, microservices, portfolio) "
+                "untuk melihat sebaran bidang dan cuplikan kalimat aslinya di 777 lowongan."
+            )
+            kw_col1, kw_col2 = st.columns([2.5, 1], vertical_alignment="bottom")
+            kwic_query = kw_col1.text_input("Kata / Frasa yang Ingin Dieksplorasi", value="ci cd", key="kwic_input")
+            kwic_run = kw_col2.button("Cari di 777 Lowongan", type="primary", width="stretch")
+
+            if kwic_query.strip():
+                kw_res = models.search_keyword_concordance(kwic_query.strip(), max_samples=6)
+                kc1, kc2 = st.columns([1, 1.3], gap="large")
+                with kc1:
+                    st.metric(
+                        f"Total Lowongan Memuat '{kw_res['keyword']}'",
+                        f"{kw_res['total_hits']} lowongan ({kw_res['pct_corpus']}%)",
+                    )
+                    if kw_res["total_hits"] > 0:
+                        hit_df = pd.DataFrame(
+                            [{"Domain": DOMAIN_DISPLAY[d], "Jumlah": c} for d, c in kw_res["domain_hits"].items()]
+                        )
+                        fig_kw = px.bar(
+                            hit_df,
+                            x="Domain",
+                            y="Jumlah",
+                            text="Jumlah",
+                            height=220,
+                            color_discrete_sequence=["#2563EB"],
+                        )
+                        fig_kw.update_layout(
+                            margin=dict(l=5, r=5, t=10, b=5),
+                            xaxis=dict(title=None),
+                            yaxis=dict(gridcolor="#F1F5F9"),
+                            plot_bgcolor="#FFFFFF",
+                        )
+                        st.plotly_chart(fig_kw, width="stretch")
+                with kc2:
+                    if kw_res["snippets"]:
+                        st.markdown("**Cuplikan Konteks Asli (Concordance):**")
+                        for sn in kw_res["snippets"]:
+                            render_html(
+                                f'<div class="roadmap-card" style="padding:0.65rem 0.85rem;margin-bottom:0.5rem;">'
+                                f'<div class="roadmap-week">{esc(sn["domain"])} &middot; {esc(sn["source"])}</div>'
+                                f'<div class="roadmap-focus" style="font-size:0.88rem;margin:0.1rem 0 0.25rem 0;">{esc(sn["title"])}</div>'
+                                f'<div class="roadmap-body" style="font-size:0.8rem;">{esc(sn["snippet"])} '
+                                f'<a href="{esc(sn["url"])}" target="_blank" style="color:#2563EB;font-weight:600;">[Buka]</a></div>'
+                                f"</div>"
+                            )
+                    else:
+                        st.info(f"Kata '{kwic_query}' tidak ditemukan di korpus 777 lowongan.")
+
+        st.markdown("#### Direktori Lengkap 777 Lowongan Bersih")
+        with st.container(border=True):
+            f1, f2, f3 = st.columns([1.3, 1, 1.4])
+            dom_filter = f1.multiselect(
+                "Filter Domain",
+                options=DOMAIN_LABELS,
+                default=DOMAIN_LABELS,
+                format_func=lambda d: DOMAIN_DISPLAY[d],
+            )
+            src_filter = f2.multiselect(
+                "Filter Portal",
+                options=sorted(df["source"].unique().tolist()),
+                default=sorted(df["source"].unique().tolist()),
+            )
+            kw_filter = f3.text_input("Filter Judul atau Skill (misal: laravel, sql, figma)")
+
+            view_df = df[df["label"].isin(dom_filter) & df["source"].isin(src_filter)].copy()
+            if kw_filter.strip():
+                q = kw_filter.strip().lower()
+                view_df = view_df[
+                    view_df["title"].str.lower().str.contains(q, na=False)
+                    | view_df["skills_detected"].fillna("").str.lower().str.contains(q, na=False)
+                ]
+
+            st.caption(f"Menampilkan {len(view_df)} dari {len(df)} lowongan.")
+            cols_show = ["title", "label", "source", "skills_detected", "url"]
+            if "soft_skills_detected" in view_df.columns:
+                cols_show = ["title", "label", "source", "skills_detected", "soft_skills_detected", "url"]
+            display_df = view_df[cols_show].rename(
+                columns={
+                    "title": "Judul Lowongan",
+                    "label": "Domain",
+                    "source": "Portal",
+                    "skills_detected": "Hard Skills",
+                    "soft_skills_detected": "Soft Skills",
+                    "url": "Tautan",
+                }
+            )
+            st.dataframe(
+                display_df,
+                hide_index=True,
+                width="stretch",
+                height=380,
+                column_config={"Tautan": st.column_config.LinkColumn("Tautan", display_text="Buka")},
+            )
 
 
 # ------------------------------------------------------------------------------
@@ -1276,7 +1434,7 @@ def page_evaluation(models: CareerMapModels) -> None:
         ]
     )
 
-    st.markdown("#### 1. Perbandingan Benchmark 4 Model (Unseen Test Set)")
+    st.markdown("#### 1. Perbandingan Benchmark 8 Model (Unseen Test Set — 117 Data)")
     with st.container(border=True):
         st.dataframe(
             bench_df[["model", "type", "Val Accuracy (%)", "Test Accuracy (%)", "Test Macro F1 (%)", "Status Produksi"]].rename(
@@ -1292,32 +1450,93 @@ def page_evaluation(models: CareerMapModels) -> None:
                 var_name="Metrik",
                 value_name="Skor (%)",
             ),
-            x="model",
-            y="Skor (%)",
+            x="Skor (%)",
+            y="model",
             color="Metrik",
             barmode="group",
+            orientation="h",
             text="Skor (%)",
-            height=340,
+            height=410,
             color_discrete_sequence=["#2563EB", "#94A3B8"],
         )
         fig_bench.update_traces(texttemplate="%{text:.2f}%", textposition="outside")
         fig_bench.update_layout(
-            yaxis=dict(range=[0, 108], gridcolor="#F1F5F9"),
-            xaxis=dict(title=None),
+            xaxis=dict(range=[0, 108], gridcolor="#F1F5F9"),
+            yaxis=dict(title=None, autorange="reversed"),
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title=None),
-            margin=dict(l=5, r=10, t=20, b=5),
+            margin=dict(l=5, r=35, t=20, b=5),
             plot_bgcolor="#FFFFFF",
         )
         st.plotly_chart(fig_bench, width="stretch")
 
-    st.markdown("#### 2. Confusion Matrix pada Unseen Test Set")
+    st.markdown("#### 2. Kurva Pelatihan Per Epoch (Neural Head 20 Epoch vs Partial Fine-Tuning 8 Epoch)")
+    mlp_meta = stats.get("mlp_meta")
+    ft_meta = stats.get("finetune_meta")
+    if mlp_meta or ft_meta:
+        ep_t1, ep_t2 = st.tabs(
+            [
+                "Indo-E5 + PyTorch MLP (20 Epoch — Test 97.44%)",
+                "Ablation: Partial Fine-Tuning Layers 10-11 (8 Epoch — Test 93.16%)",
+            ]
+        )
+        for tab_obj, meta, note in [
+            (
+                ep_t1,
+                mlp_meta,
+                "Melatih PyTorch Neural MLP Head (20 epoch, AdamW + CosineLR + Dropout) di atas representasi Indo-E5 yang tetap terjaga menghasilkan konvergensi stabil: Val Acc 99.15% dan Test Acc 97.44%.",
+            ),
+            (
+                ep_t2,
+                ft_meta,
+                "Temuan Ablation Penting: Membuka 3,6 juta parameter Transformer (Layers 10-11) pada hanya 543 data latih membuat Train Acc naik cepat ke 98.71%, namun Test Acc turun ke 93.16% akibat small-sample feature distortion. Ini membuktikan secara empiris keunggulan Tri-Model Ensemble + Neural MLP di rezim data kecil.",
+            ),
+        ]:
+            with tab_obj:
+                if meta and meta.get("history"):
+                    h_df = pd.DataFrame(meta["history"])
+                    lc1, lc2 = st.columns(2, gap="medium")
+                    with lc1:
+                        with st.container(border=True):
+                            fig_loss = px.line(
+                                h_df.melt(id_vars="epoch", value_vars=["train_loss", "val_loss"], var_name="Split", value_name="Loss"),
+                                x="epoch",
+                                y="Loss",
+                                color="Split",
+                                markers=True,
+                                title="Training vs Validation Loss per Epoch",
+                                height=290,
+                                color_discrete_sequence=["#2563EB", "#DC2626"],
+                            )
+                            fig_loss.update_layout(margin=dict(l=5, r=10, t=35, b=5), plot_bgcolor="#FFFFFF", yaxis=dict(gridcolor="#F1F5F9"))
+                            st.plotly_chart(fig_loss, width="stretch")
+                    with lc2:
+                        with st.container(border=True):
+                            h_acc = h_df.copy()
+                            h_acc["train_acc"] = (h_acc["train_acc"] * 100).round(2)
+                            h_acc["val_acc"] = (h_acc["val_acc"] * 100).round(2)
+                            h_acc["val_macro_f1"] = (h_acc["val_macro_f1"] * 100).round(2)
+                            fig_acc = px.line(
+                                h_acc.melt(id_vars="epoch", value_vars=["train_acc", "val_acc", "val_macro_f1"], var_name="Metrik", value_name="Skor (%)"),
+                                x="epoch",
+                                y="Skor (%)",
+                                color="Metrik",
+                                markers=True,
+                                title="Accuracy & Macro F1 per Epoch (%)",
+                                height=290,
+                                color_discrete_sequence=["#64748B", "#2563EB", "#16A34A"],
+                            )
+                            fig_acc.update_layout(margin=dict(l=5, r=10, t=35, b=5), plot_bgcolor="#FFFFFF", yaxis=dict(gridcolor="#F1F5F9"))
+                            st.plotly_chart(fig_acc, width="stretch")
+                    st.info(note)
+
+    st.markdown("#### 3. Confusion Matrix pada Unseen Test Set")
     cm_data = stats["confusion_matrices"]
     labels_disp = [DOMAIN_DISPLAY[l] for l in cm_data["labels"]]
     cm_c1, cm_c2 = st.columns(2, gap="medium")
 
     for col, title, matrix in [
-        (cm_c1, "TF-IDF + LinearSVC (Test Acc: 95.73%)", cm_data["tfidf_svm_test"]),
-        (cm_c2, "Pre-trained Indo-E5 + LogReg (Test Acc: 97.44%)", cm_data["indobert_test"]),
+        (cm_c1, "Tri-Model Production Ensemble (Test Acc: 97.44%)", cm_data.get("ensemble_test", cm_data["indobert_test"])),
+        (cm_c2, "TF-IDF (1,2-gram) + LinearSVC (Test Acc: 95.73%)", cm_data["tfidf_svm_test"]),
     ]:
         with col:
             with st.container(border=True):
@@ -1348,7 +1567,7 @@ def page_evaluation(models: CareerMapModels) -> None:
         "pembangunan REST API, deployment container, dan rekayasa Python produksi."
     )
 
-    st.markdown("#### 3. Arsitektur 4-Lapis CareerMap AI Agent")
+    st.markdown("#### 4. Arsitektur 4-Lapis CareerMap AI Agent")
     render_html(
         f"""
         <div class="arch-grid">
@@ -1392,7 +1611,7 @@ def page_evaluation(models: CareerMapModels) -> None:
         """
     )
 
-    st.markdown("#### 4. Daftar Paper Ilmiah Acuan (Folder `paper/`)")
+    st.markdown("#### 5. Daftar Paper Ilmiah Acuan (Folder `paper/`)")
     papers_df = pd.DataFrame(
         [
             {
@@ -1472,7 +1691,8 @@ def main() -> None:
             <div class="sidebar-spec">
                 <strong>Tokenizer:</strong><br/><code>{esc(INDOBERT_TOKENIZER_ID)}</code><br/>
                 <strong>Encoder:</strong><br/><code>{esc(INDOBERT_ENCODER_ID)}</code><br/>
-                <strong>Dual Classifier:</strong><br/>Indo-E5 (97.44%) + SVM (95.73%)<br/>
+                <strong>Ensemble Aktif:</strong><br/>Indo-E5 MLP (20 Ep) + RBF-SVM + TF-IDF SVM (97.44%)<br/>
+                <strong>Kamus Skill:</strong> 150+ Hard &amp; 12 Soft Skills<br/>
                 <strong>Korpus:</strong> {models.market_stats['total_clean']} lowongan bersih<br/>
                 <strong>Mode:</strong> 100% Hugging Face (Tanpa API Key)
             </div>

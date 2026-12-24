@@ -21,225 +21,433 @@
     "data_ai": {
       "sql": 57,
       "python": 50,
+      "etl / data pipeline": 48,
+      "data science": 30,
       "statistik": 28,
       "machine learning": 26,
-      "etl": 25,
+      "modeling": 26,
       "power bi": 23,
       "excel": 22,
+      "data warehouse": 22,
       "data analysis": 21,
       "dashboard": 20,
-      "modeling": 20,
+      "cloud computing": 20,
+      "spark": 19,
       "postgresql": 18,
-      "spark": 18,
       "gcp": 18,
       "git": 17,
       "data visualization": 17,
+      "airflow": 17,
+      "api": 16,
+      "llm / generative ai": 16,
       "tableau": 15,
+      "business intelligence": 15,
+      "networking": 15,
       "aws": 15,
-      "airflow": 13,
+      "deployment": 15,
       "pandas": 12,
       "azure": 12,
       "tensorflow": 11,
-      "mysql": 10,
-      "api": 10,
-      "pytorch": 10,
-      "deep learning": 9
+      "mysql": 10
     },
     "desain": {
+      "desain grafis": 108,
       "photoshop": 104,
       "illustrator": 97,
       "social media": 81,
-      "desain grafis": 80,
       "branding": 71,
       "typography": 63,
-      "layout": 58,
+      "layout": 59,
+      "campaign": 56,
       "figma": 51,
-      "ui/ux": 43,
+      "ui/ux": 45,
+      "adobe suite": 42,
       "canva": 36,
-      "campaign": 34,
-      "motion graphic": 27,
-      "instagram": 23,
-      "wireframe": 21,
+      "motion graphic": 34,
+      "video editing": 28,
+      "ilustrasi": 27,
+      "instagram": 26,
+      "wireframe / prototype": 25,
+      "ux research": 20,
       "premiere": 20,
-      "ux research": 18,
+      "design system": 18,
+      "qa testing": 16,
+      "photography": 15,
       "digital marketing": 15,
+      "packaging design": 14,
       "coreldraw": 14,
+      "content creation": 14,
       "tiktok": 14,
       "marketplace": 13,
-      "content creation": 13,
-      "css": 10,
-      "html": 10,
-      "modeling": 8,
-      "engagement": 5
+      "blender / 3d": 12,
+      "html": 10
     },
     "digital_marketing": {
       "social media": 136,
       "digital marketing": 90,
       "tiktok": 87,
-      "campaign": 75,
-      "instagram": 71,
+      "campaign": 83,
+      "instagram": 76,
       "copywriting": 70,
       "seo": 64,
+      "content creation": 59,
       "engagement": 50,
-      "content creation": 47,
-      "google analytics": 37,
+      "content strategy": 43,
+      "google analytics": 38,
+      "event / marcom": 37,
       "canva": 35,
+      "video editing": 34,
+      "meta ads": 34,
       "google ads": 27,
-      "meta ads": 26,
       "branding": 24,
+      "performance marketing": 23,
+      "market research": 21,
+      "influencer / kol": 20,
+      "desain grafis": 19,
+      "wordpress": 15,
       "data analysis": 15,
-      "desain grafis": 13,
+      "linkedin": 14,
       "marketplace": 12,
       "email marketing": 11,
       "excel": 10,
       "sem": 9,
-      "photoshop": 6,
-      "dashboard": 6,
-      "illustrator": 5,
-      "html": 5,
-      "layout": 3
+      "qa testing": 8,
+      "youtube": 8
     },
     "software_dev": {
-      "git": 134,
-      "javascript": 116,
-      "api": 98,
-      "restful api": 98,
+      "api": 141,
+      "debugging": 138,
+      "git": 130,
+      "qa testing": 121,
+      "restful api": 121,
+      "javascript": 114,
       "react": 90,
+      "deployment": 74,
       "postgresql": 69,
       "mysql": 66,
       "css": 64,
+      "networking": 58,
       "sql": 54,
+      "oop": 54,
+      "ci/cd": 54,
       "html": 53,
       "typescript": 52,
+      "ui/ux": 50,
       "java": 48,
       "php": 46,
-      "node.js": 45,
+      "node.js": 46,
       "laravel": 44,
-      "ui/ux": 43,
+      "cybersecurity": 44,
+      "scrum / agile": 44,
       "docker": 42,
-      "scrum": 42,
       "python": 39,
       "golang": 37,
-      "vue": 34,
-      "android": 32,
-      "ios": 27,
-      "react native": 27,
-      "flutter": 26
+      "cloud computing": 35,
+      "next.js": 35,
+      "vue": 34
     }
   },
   "skill_demand_pct": {
     "data_ai": {
       "sql": 59.4,
       "python": 52.1,
+      "etl / data pipeline": 50.0,
+      "data science": 31.2,
       "statistik": 29.2,
       "machine learning": 27.1,
-      "etl": 26.0,
+      "modeling": 27.1,
       "power bi": 24.0,
       "excel": 22.9,
+      "data warehouse": 22.9,
       "data analysis": 21.9,
       "dashboard": 20.8,
-      "modeling": 20.8,
+      "cloud computing": 20.8,
+      "spark": 19.8,
       "postgresql": 18.8,
-      "spark": 18.8,
       "gcp": 18.8,
       "git": 17.7,
       "data visualization": 17.7,
+      "airflow": 17.7,
+      "api": 16.7,
+      "llm / generative ai": 16.7,
       "tableau": 15.6,
+      "business intelligence": 15.6,
+      "networking": 15.6,
       "aws": 15.6,
-      "airflow": 13.5,
+      "deployment": 15.6,
       "pandas": 12.5,
       "azure": 12.5,
       "tensorflow": 11.5,
-      "mysql": 10.4,
-      "api": 10.4,
-      "pytorch": 10.4,
-      "deep learning": 9.4
+      "mysql": 10.4
     },
     "desain": {
+      "desain grafis": 56.8,
       "photoshop": 54.7,
       "illustrator": 51.1,
       "social media": 42.6,
-      "desain grafis": 42.1,
       "branding": 37.4,
       "typography": 33.2,
-      "layout": 30.5,
+      "layout": 31.1,
+      "campaign": 29.5,
       "figma": 26.8,
-      "ui/ux": 22.6,
+      "ui/ux": 23.7,
+      "adobe suite": 22.1,
       "canva": 18.9,
-      "campaign": 17.9,
-      "motion graphic": 14.2,
-      "instagram": 12.1,
-      "wireframe": 11.1,
+      "motion graphic": 17.9,
+      "video editing": 14.7,
+      "ilustrasi": 14.2,
+      "instagram": 13.7,
+      "wireframe / prototype": 13.2,
+      "ux research": 10.5,
       "premiere": 10.5,
-      "ux research": 9.5,
+      "design system": 9.5,
+      "qa testing": 8.4,
+      "photography": 7.9,
       "digital marketing": 7.9,
+      "packaging design": 7.4,
       "coreldraw": 7.4,
+      "content creation": 7.4,
       "tiktok": 7.4,
       "marketplace": 6.8,
-      "content creation": 6.8,
-      "css": 5.3,
-      "html": 5.3,
-      "modeling": 4.2,
-      "engagement": 2.6
+      "blender / 3d": 6.3,
+      "html": 5.3
     },
     "digital_marketing": {
       "social media": 67.3,
       "digital marketing": 44.6,
       "tiktok": 43.1,
-      "campaign": 37.1,
-      "instagram": 35.1,
+      "campaign": 41.1,
+      "instagram": 37.6,
       "copywriting": 34.7,
       "seo": 31.7,
+      "content creation": 29.2,
       "engagement": 24.8,
-      "content creation": 23.3,
-      "google analytics": 18.3,
+      "content strategy": 21.3,
+      "google analytics": 18.8,
+      "event / marcom": 18.3,
       "canva": 17.3,
+      "video editing": 16.8,
+      "meta ads": 16.8,
       "google ads": 13.4,
-      "meta ads": 12.9,
       "branding": 11.9,
+      "performance marketing": 11.4,
+      "market research": 10.4,
+      "influencer / kol": 9.9,
+      "desain grafis": 9.4,
+      "wordpress": 7.4,
       "data analysis": 7.4,
-      "desain grafis": 6.4,
+      "linkedin": 6.9,
       "marketplace": 5.9,
       "email marketing": 5.4,
       "excel": 5.0,
       "sem": 4.5,
-      "photoshop": 3.0,
-      "dashboard": 3.0,
-      "illustrator": 2.5,
-      "html": 2.5,
-      "layout": 1.5
+      "qa testing": 4.0,
+      "youtube": 4.0
     },
     "software_dev": {
-      "git": 46.4,
-      "javascript": 40.1,
-      "api": 33.9,
-      "restful api": 33.9,
+      "api": 48.8,
+      "debugging": 47.8,
+      "git": 45.0,
+      "qa testing": 41.9,
+      "restful api": 41.9,
+      "javascript": 39.4,
       "react": 31.1,
+      "deployment": 25.6,
       "postgresql": 23.9,
       "mysql": 22.8,
       "css": 22.1,
+      "networking": 20.1,
       "sql": 18.7,
+      "oop": 18.7,
+      "ci/cd": 18.7,
       "html": 18.3,
       "typescript": 18.0,
+      "ui/ux": 17.3,
       "java": 16.6,
       "php": 15.9,
-      "node.js": 15.6,
+      "node.js": 15.9,
       "laravel": 15.2,
-      "ui/ux": 14.9,
+      "cybersecurity": 15.2,
+      "scrum / agile": 15.2,
       "docker": 14.5,
-      "scrum": 14.5,
       "python": 13.5,
       "golang": 12.8,
-      "vue": 11.8,
-      "android": 11.1,
-      "ios": 9.3,
-      "react native": 9.3,
-      "flutter": 9.0
+      "cloud computing": 12.1,
+      "next.js": 12.1,
+      "vue": 11.8
     }
+  },
+  "soft_skill_demand_pct": {
+    "data_ai": {
+      "kerja tim": 46.9,
+      "analytical thinking": 43.8,
+      "problem solving": 36.5,
+      "komunikasi": 31.2,
+      "detail oriented": 25.0,
+      "bahasa inggris": 8.3,
+      "portofolio": 7.3,
+      "manajemen waktu": 7.3,
+      "kreativitas": 7.3,
+      "kepemimpinan": 6.2,
+      "adaptif & cepat belajar": 2.1,
+      "manajemen proyek": 1.0
+    },
+    "desain": {
+      "kreativitas": 71.1,
+      "kerja tim": 70.5,
+      "portofolio": 53.7,
+      "komunikasi": 51.6,
+      "detail oriented": 46.3,
+      "manajemen waktu": 24.7,
+      "problem solving": 6.8,
+      "kepemimpinan": 6.8,
+      "adaptif & cepat belajar": 5.3,
+      "analytical thinking": 3.2,
+      "bahasa inggris": 3.2,
+      "manajemen proyek": 1.6
+    },
+    "digital_marketing": {
+      "kreativitas": 57.9,
+      "kerja tim": 55.9,
+      "komunikasi": 52.0,
+      "detail oriented": 24.8,
+      "portofolio": 23.8,
+      "kepemimpinan": 17.8,
+      "analytical thinking": 13.9,
+      "bahasa inggris": 12.9,
+      "manajemen waktu": 9.9,
+      "adaptif & cepat belajar": 5.0,
+      "problem solving": 3.5,
+      "manajemen proyek": 1.0
+    },
+    "software_dev": {
+      "kerja tim": 57.8,
+      "komunikasi": 31.8,
+      "problem solving": 27.7,
+      "analytical thinking": 15.9,
+      "detail oriented": 15.2,
+      "portofolio": 12.5,
+      "kreativitas": 9.7,
+      "bahasa inggris": 5.5,
+      "kepemimpinan": 4.5,
+      "adaptif & cepat belajar": 4.5,
+      "manajemen proyek": 1.4,
+      "manajemen waktu": 0.7
+    }
+  },
+  "finetune_meta": {
+    "base_model": "LazarusNLP/all-indo-e5-small-v4",
+    "unfrozen_layers": "encoder.layer.10, encoder.layer.11 + MLP Head",
+    "trainable_params": 3598724,
+    "epochs": 8,
+    "best_epoch": 5,
+    "optimizer": "AdamW (lr=8e-5 Transformer / 1.5e-3 Head) + CosineAnnealingLR",
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 1.2547,
+        "val_loss": 0.9592,
+        "train_acc": 0.7477,
+        "val_acc": 0.906,
+        "val_macro_f1": 0.8903
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.6062,
+        "val_loss": 0.2908,
+        "train_acc": 0.919,
+        "val_acc": 0.9573,
+        "val_macro_f1": 0.9468
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.1908,
+        "val_loss": 0.1314,
+        "train_acc": 0.9466,
+        "val_acc": 0.9744,
+        "val_macro_f1": 0.9719
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.1085,
+        "val_loss": 0.1012,
+        "train_acc": 0.9669,
+        "val_acc": 0.9573,
+        "val_macro_f1": 0.952
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.0774,
+        "val_loss": 0.0978,
+        "train_acc": 0.9724,
+        "val_acc": 0.9744,
+        "val_macro_f1": 0.9719
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.0578,
+        "val_loss": 0.1281,
+        "train_acc": 0.9779,
+        "val_acc": 0.9744,
+        "val_macro_f1": 0.9714
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.0514,
+        "val_loss": 0.125,
+        "train_acc": 0.9853,
+        "val_acc": 0.9744,
+        "val_macro_f1": 0.9714
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.045,
+        "val_loss": 0.1114,
+        "train_acc": 0.9871,
+        "val_acc": 0.9658,
+        "val_macro_f1": 0.9604
+      }
+    ]
   },
   "benchmarks": [
     {
-      "model": "TF-IDF + LinearSVC",
+      "model": "Tri-Model Ensemble (Indo-E5 MLP + RBF-SVM + TF-IDF SVM)",
+      "type": "Production Soft-Voting Ensemble",
+      "val_accuracy": 1.0,
+      "val_macro_f1": 1.0,
+      "test_accuracy": 0.9744,
+      "test_macro_f1": 0.9666,
+      "deployed": true
+    },
+    {
+      "model": "Indo-E5 + PyTorch MLP (20 Epochs)",
+      "type": "Epoch-Trained Neural Head (LazarusNLP/all-indo-e5-small-v4)",
+      "val_accuracy": 0.9915,
+      "val_macro_f1": 0.989,
+      "test_accuracy": 0.9744,
+      "test_macro_f1": 0.9677,
+      "deployed": true
+    },
+    {
+      "model": "Indo-E5 + RBF-SVM",
+      "type": "Non-Linear Kernel on Transformer (LazarusNLP/all-indo-e5-small-v4)",
+      "val_accuracy": 0.9915,
+      "val_macro_f1": 0.9927,
+      "test_accuracy": 0.9658,
+      "test_macro_f1": 0.9557,
+      "deployed": true
+    },
+    {
+      "model": "Indo-E5 + Logistic Regression",
+      "type": "Linear Probe Baseline",
+      "val_accuracy": 0.9915,
+      "val_macro_f1": 0.989,
+      "test_accuracy": 0.9744,
+      "test_macro_f1": 0.9677,
+      "deployed": false
+    },
+    {
+      "model": "TF-IDF (1,2-gram) + LinearSVC",
       "type": "Supervised ML (Notebook UAS)",
       "val_accuracy": 0.9658,
       "val_macro_f1": 0.9553,
@@ -257,13 +465,13 @@
       "deployed": false
     },
     {
-      "model": "Pre-trained Indo-E5 + LogReg",
-      "type": "Hugging Face Transformer (LazarusNLP/all-indo-e5-small-v4)",
-      "val_accuracy": 0.9915,
-      "val_macro_f1": 0.989,
-      "test_accuracy": 0.9744,
-      "test_macro_f1": 0.9677,
-      "deployed": true
+      "model": "Partial Fine-Tuned Indo-E5 (Layers 10-11, 8 Ep)",
+      "type": "Fine-Tuning Ablation (Small-Sample Overfit)",
+      "val_accuracy": 0.9658,
+      "val_macro_f1": 0.9604,
+      "test_accuracy": 0.9573,
+      "test_macro_f1": 0.9454,
+      "deployed": false
     },
     {
       "model": "Embedding Scratch + BiLSTM",
@@ -333,20 +541,124 @@
         0,
         43
       ]
+    ],
+    "ensemble_test": [
+      [
+        13,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        28,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        29,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        44
+      ]
     ]
   },
   "classification_reports": {
     "tfidf_svm_test": {
       "data_ai": {
         "precision": 1.0,
-        "recall": 0.8571428571428571,
-        "f1-score": 0.9230769230769231,
+        "recall": 0.7857142857142857,
+        "f1-score": 0.88,
         "support": 14.0
       },
       "desain": {
         "precision": 0.9642857142857143,
         "recall": 0.9310344827586207,
         "f1-score": 0.9473684210526315,
+        "support": 29.0
+      },
+      "digital_marketing": {
+        "precision": 0.9354838709677419,
+        "recall": 0.9666666666666667,
+        "f1-score": 0.9508196721311475,
+        "support": 30.0
+      },
+      "software_dev": {
+        "precision": 0.9361702127659575,
+        "recall": 1.0,
+        "f1-score": 0.967032967032967,
+        "support": 44.0
+      },
+      "accuracy": 0.9487179487179487,
+      "macro avg": {
+        "precision": 0.9589849495048535,
+        "recall": 0.9208538587848932,
+        "f1-score": 0.9363052650541865,
+        "support": 117.0
+      },
+      "weighted avg": {
+        "precision": 0.9506007795300864,
+        "recall": 0.9487179487179487,
+        "f1-score": 0.9475873925120623,
+        "support": 117.0
+      }
+    },
+    "indobert_test": {
+      "data_ai": {
+        "precision": 0.8,
+        "recall": 0.8571428571428571,
+        "f1-score": 0.8275862068965517,
+        "support": 14.0
+      },
+      "desain": {
+        "precision": 1.0,
+        "recall": 0.9310344827586207,
+        "f1-score": 0.9642857142857143,
+        "support": 29.0
+      },
+      "digital_marketing": {
+        "precision": 0.90625,
+        "recall": 0.9666666666666667,
+        "f1-score": 0.9354838709677419,
+        "support": 30.0
+      },
+      "software_dev": {
+        "precision": 0.9534883720930233,
+        "recall": 0.9318181818181818,
+        "f1-score": 0.9425287356321839,
+        "support": 44.0
+      },
+      "accuracy": 0.9316239316239316,
+      "macro avg": {
+        "precision": 0.9149345930232557,
+        "recall": 0.9216655470965815,
+        "f1-score": 0.917471131945548,
+        "support": 117.0
+      },
+      "weighted avg": {
+        "precision": 0.9345383621546413,
+        "recall": 0.9316239316239316,
+        "f1-score": 0.9323613086126991,
+        "support": 117.0
+      }
+    },
+    "ensemble_test": {
+      "data_ai": {
+        "precision": 0.9230769230769231,
+        "recall": 0.8571428571428571,
+        "f1-score": 0.8888888888888888,
+        "support": 14.0
+      },
+      "desain": {
+        "precision": 1.0,
+        "recall": 0.9310344827586207,
+        "f1-score": 0.9642857142857143,
         "support": 29.0
       },
       "digital_marketing": {
@@ -363,56 +675,186 @@
       },
       "accuracy": 0.9572649572649573,
       "macro avg": {
-        "precision": 0.9640728310959727,
+        "precision": 0.953770633293775,
         "recall": 0.9387110016420361,
-        "f1-score": 0.9497606985096201,
+        "f1-score": 0.9454430132708822,
         "support": 117.0
       },
       "weighted avg": {
-        "precision": 0.9582543450004881,
+        "precision": 0.9579021331098146,
         "recall": 0.9572649572649573,
-        "f1-score": 0.9567826796560672,
-        "support": 117.0
-      }
-    },
-    "indobert_test": {
-      "data_ai": {
-        "precision": 0.875,
-        "recall": 1.0,
-        "f1-score": 0.9333333333333333,
-        "support": 14.0
-      },
-      "desain": {
-        "precision": 1.0,
-        "recall": 0.9655172413793104,
-        "f1-score": 0.9824561403508771,
-        "support": 29.0
-      },
-      "digital_marketing": {
-        "precision": 0.9666666666666667,
-        "recall": 0.9666666666666667,
-        "f1-score": 0.9666666666666667,
-        "support": 30.0
-      },
-      "software_dev": {
-        "precision": 1.0,
-        "recall": 0.9772727272727273,
-        "f1-score": 0.9885057471264368,
-        "support": 44.0
-      },
-      "accuracy": 0.9743589743589743,
-      "macro avg": {
-        "precision": 0.9604166666666667,
-        "recall": 0.9773641588296762,
-        "f1-score": 0.9677404718693284,
-        "support": 117.0
-      },
-      "weighted avg": {
-        "precision": 0.9764957264957265,
-        "recall": 0.9743589743589743,
-        "f1-score": 0.9748046804308147,
+        "f1-score": 0.9568849790161266,
         "support": 117.0
       }
     }
+  },
+  "mlp_meta": {
+    "base_model": "LazarusNLP/all-indo-e5-small-v4",
+    "architecture": "Frozen Indo-E5 (384d) -> Dropout(0.25) -> Linear(128) -> GELU -> Dropout(0.20) -> Linear(4)",
+    "epochs": 20,
+    "best_epoch": 20,
+    "optimizer": "AdamW (lr=2e-3, wd=0.02) + CosineAnnealingLR",
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 1.3045,
+        "val_loss": 1.1827,
+        "train_acc": 0.7403,
+        "val_acc": 0.9402,
+        "val_macro_f1": 0.9343
+      },
+      {
+        "epoch": 2,
+        "train_loss": 1.0023,
+        "val_loss": 0.7972,
+        "train_acc": 0.9098,
+        "val_acc": 0.9487,
+        "val_macro_f1": 0.9428
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.6032,
+        "val_loss": 0.4343,
+        "train_acc": 0.93,
+        "val_acc": 0.9744,
+        "val_macro_f1": 0.9743
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.3441,
+        "val_loss": 0.2445,
+        "train_acc": 0.93,
+        "val_acc": 0.9829,
+        "val_macro_f1": 0.9816
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.2286,
+        "val_loss": 0.1722,
+        "train_acc": 0.9466,
+        "val_acc": 0.9829,
+        "val_macro_f1": 0.9816
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.1811,
+        "val_loss": 0.1381,
+        "train_acc": 0.9613,
+        "val_acc": 0.9829,
+        "val_macro_f1": 0.9816
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.1439,
+        "val_loss": 0.1155,
+        "train_acc": 0.9595,
+        "val_acc": 0.9915,
+        "val_macro_f1": 0.989
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.1408,
+        "val_loss": 0.1037,
+        "train_acc": 0.9613,
+        "val_acc": 0.9915,
+        "val_macro_f1": 0.989
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.1265,
+        "val_loss": 0.1095,
+        "train_acc": 0.9576,
+        "val_acc": 0.9915,
+        "val_macro_f1": 0.989
+      },
+      {
+        "epoch": 10,
+        "train_loss": 0.1205,
+        "val_loss": 0.0899,
+        "train_acc": 0.9632,
+        "val_acc": 0.9915,
+        "val_macro_f1": 0.989
+      },
+      {
+        "epoch": 11,
+        "train_loss": 0.1107,
+        "val_loss": 0.0892,
+        "train_acc": 0.9669,
+        "val_acc": 0.9915,
+        "val_macro_f1": 0.989
+      },
+      {
+        "epoch": 12,
+        "train_loss": 0.0992,
+        "val_loss": 0.0872,
+        "train_acc": 0.9705,
+        "val_acc": 0.9915,
+        "val_macro_f1": 0.989
+      },
+      {
+        "epoch": 13,
+        "train_loss": 0.0868,
+        "val_loss": 0.0843,
+        "train_acc": 0.9761,
+        "val_acc": 0.9915,
+        "val_macro_f1": 0.989
+      },
+      {
+        "epoch": 14,
+        "train_loss": 0.0987,
+        "val_loss": 0.0793,
+        "train_acc": 0.9632,
+        "val_acc": 0.9915,
+        "val_macro_f1": 0.989
+      },
+      {
+        "epoch": 15,
+        "train_loss": 0.0933,
+        "val_loss": 0.0773,
+        "train_acc": 0.9687,
+        "val_acc": 0.9915,
+        "val_macro_f1": 0.989
+      },
+      {
+        "epoch": 16,
+        "train_loss": 0.0793,
+        "val_loss": 0.0806,
+        "train_acc": 0.9687,
+        "val_acc": 0.9915,
+        "val_macro_f1": 0.989
+      },
+      {
+        "epoch": 17,
+        "train_loss": 0.0794,
+        "val_loss": 0.0835,
+        "train_acc": 0.9742,
+        "val_acc": 0.9915,
+        "val_macro_f1": 0.989
+      },
+      {
+        "epoch": 18,
+        "train_loss": 0.0704,
+        "val_loss": 0.0809,
+        "train_acc": 0.9853,
+        "val_acc": 0.9915,
+        "val_macro_f1": 0.989
+      },
+      {
+        "epoch": 19,
+        "train_loss": 0.0868,
+        "val_loss": 0.0785,
+        "train_acc": 0.9761,
+        "val_acc": 0.9915,
+        "val_macro_f1": 0.989
+      },
+      {
+        "epoch": 20,
+        "train_loss": 0.0801,
+        "val_loss": 0.0773,
+        "train_acc": 0.9742,
+        "val_acc": 0.9915,
+        "val_macro_f1": 0.989
+      }
+    ]
   }
 }

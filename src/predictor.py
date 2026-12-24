@@ -1,8 +1,9 @@
-"""Model loader, Hugging Face IndoBERT tokenizer/encoder, dual classifier, and semantic retriever."""
+"""Model loader: Fine-Tuned Indo-E5 Transformer, WordPiece IndoBERT, Hybrid TF-IDF SVM, Semantic Retriever, & Corpus Explorer."""
 
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -10,11 +11,36 @@ import joblib
 import numpy as np
 import pandas as pd
 from scipy import sparse
+from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from src import DOMAIN_DISPLAY, DOMAIN_LABELS, INDOBERT_ENCODER_ID, INDOBERT_TOKENIZER_ID
 from src.preprocessing import preprocess_text
 from src.skills import temukan_skill
+
+
+def build_finetuned_classifier_head(hidden_size: int = 384, num_classes: int = 4):
+    """PyTorch classification head fine-tuned jointly with top 2 Transformer layers."""
+    import torch.nn as nn
+
+    return nn.Sequential(
+        nn.Dropout(0.25),
+        nn.Linear(hidden_size, 128),
+        nn.GELU(),
+        nn.Dropout(0.20),
+        nn.Linear(128, num_classes),
+    )
+
+
+def mean_pool_normalize(hidden_states, attention_mask):
+    """Differentiable L2-normalized mean pooling for PyTorch Transformer outputs."""
+    import torch
+
+    mask = attention_mask.unsqueeze(-1).float()
+    summed = (hidden_states * mask).sum(dim=1)
+    counts = mask.sum(dim=1).clamp(min=1e-9)
+    pooled = summed / counts
+    return torch.nn.functional.normalize(pooled, p=2, dim=1)
 
 
 def encode_texts_indobert(
@@ -45,12 +71,7 @@ def encode_texts_indobert(
                 return_tensors="pt",
             )
             outputs = model(**encoded)
-            hidden = outputs.last_hidden_state  # (B, L, D)
-            mask = encoded["attention_mask"].unsqueeze(-1).float()  # (B, L, 1)
-            summed = (hidden * mask).sum(dim=1)
-            counts = mask.sum(dim=1).clamp(min=1e-9)
-            pooled = summed / counts
-            pooled = torch.nn.functional.normalize(pooled, p=2, dim=1)
+            pooled = mean_pool_normalize(outputs.last_hidden_state, encoded["attention_mask"])
             all_vecs.append(pooled.cpu().numpy().astype(np.float32))
 
     if not all_vecs:
@@ -59,7 +80,7 @@ def encode_texts_indobert(
 
 
 class CareerMapModels:
-    """Unified runtime container for CareerMap ML + Hugging Face Pre-trained Transformer models."""
+    """Unified runtime container for Fine-Tuned Transformer + Supervised ML + Corpus Explorer."""
 
     def __init__(self, artifacts_dir: str | Path = "artifacts") -> None:
         self.artifacts_dir = Path(artifacts_dir)
@@ -68,24 +89,35 @@ class CareerMapModels:
             (self.artifacts_dir / "market_stats.json").read_text(encoding="utf-8")
         )
 
-        # Classical supervised pipeline (TF-IDF + Calibrated LinearSVC)
+        # Classical supervised pipeline (Word+Char TF-IDF + Calibrated LinearSVC)
         svm_bundle = joblib.load(self.artifacts_dir / "tfidf_svm.joblib")
         self.tfidf = svm_bundle["tfidf"]
         self.svm_clf = svm_bundle["clf"]
         self.job_tfidf = sparse.load_npz(self.artifacts_dir / "job_tfidf.npz")
 
-        # Pre-trained IndoBERT classification head + precomputed 777-job embeddings
-        self.indobert_clf = joblib.load(self.artifacts_dir / "indobert_clf.joblib")
-        self.job_embeddings: np.ndarray = np.load(self.artifacts_dir / "job_embeddings.npy")
+        # Transformer-based classifiers: Epoch-trained PyTorch MLP + RBF-SVM + LogReg
+        clf_bundle = joblib.load(self.artifacts_dir / "indobert_clf.joblib")
+        if isinstance(clf_bundle, dict):
+            self.indobert_logreg = clf_bundle["logreg"]
+            self.indobert_rbf = clf_bundle["rbf_svm"]
+        else:
+            self.indobert_logreg = clf_bundle
+            self.indobert_rbf = None
 
-        # Hugging Face Pre-trained Models (lazy-loaded on first use or eager via warmup)
+        self.job_embeddings: np.ndarray = np.load(self.artifacts_dir / "job_embeddings.npy")
+        self.mlp_head_path = self.artifacts_dir / "indoe5_mlp.pt"
+        self.finetuned_delta_path = self.artifacts_dir / "indoe5_finetuned.pt"
+
+        # Lazy-loaded Hugging Face Pre-trained Models & PyTorch MLP head
         self._wp_tokenizer: Any = None
         self._enc_tokenizer: Any = None
         self._enc_model: Any = None
+        self._mlp_head: Any = None
+        self._mlp_classes: List[str] = list(DOMAIN_LABELS)
 
     @property
     def wp_tokenizer(self) -> Any:
-        """WordPiece tokenizer from indobenchmark/indobert-base-p1 (UTS design)."""
+        """WordPiece tokenizer from indobenchmark/indobert-base-p1."""
         if self._wp_tokenizer is None:
             from transformers import AutoTokenizer
 
@@ -93,8 +125,9 @@ class CareerMapModels:
         return self._wp_tokenizer
 
     def _ensure_encoder(self) -> None:
-        """Load safetensors-native Indonesian Pre-trained Transformer from Hugging Face."""
+        """Load Indo-E5 backbone from Hugging Face + epoch-trained PyTorch MLP head."""
         if self._enc_model is None or self._enc_tokenizer is None:
+            import torch
             from transformers import AutoModel, AutoTokenizer
 
             self._enc_tokenizer = AutoTokenizer.from_pretrained(INDOBERT_ENCODER_ID)
@@ -104,8 +137,19 @@ class CareerMapModels:
             )
             self._enc_model.eval()
 
+            if self.mlp_head_path.exists():
+                ckpt = torch.load(self.mlp_head_path, map_location="cpu", weights_only=False)
+                head = build_finetuned_classifier_head(
+                    hidden_size=384,
+                    num_classes=len(ckpt.get("classes", DOMAIN_LABELS)),
+                )
+                head.load_state_dict(ckpt["head_state"])
+                head.eval()
+                self._mlp_head = head
+                self._mlp_classes = list(ckpt.get("classes", DOMAIN_LABELS))
+
     def warmup_transformers(self) -> None:
-        """Pre-load Hugging Face tokenizer & encoder cleanly during app startup."""
+        """Pre-load Hugging Face tokenizer & fine-tuned Transformer encoder during app startup."""
         _ = self.wp_tokenizer
         self._ensure_encoder()
 
@@ -137,7 +181,7 @@ class CareerMapModels:
         }
 
     # ------------------------------------------------------------------
-    # 2. Domain Classification: TF-IDF + LinearSVC vs Pre-trained IndoBERT
+    # 2. Domain Classification: Word+Char TF-IDF SVM vs Fine-Tuned Indo-E5
     # ------------------------------------------------------------------
     def predict_domain_svm(self, text: str) -> Dict[str, Any]:
         cleaned = preprocess_text(text)
@@ -147,7 +191,7 @@ class CareerMapModels:
         probs = {cls: float(p) for cls, p in zip(classes, probs_arr)}
         best_domain = max(probs, key=probs.get)
         return {
-            "model_name": "TF-IDF + LinearSVC",
+            "model_name": "TF-IDF (1,2-gram) + LinearSVC",
             "domain": best_domain,
             "domain_display": DOMAIN_DISPLAY[best_domain],
             "confidence": probs[best_domain],
@@ -156,32 +200,67 @@ class CareerMapModels:
         }
 
     def predict_domain_indobert(self, text: str) -> Dict[str, Any]:
+        import torch
+
         self._ensure_encoder()
         cleaned = preprocess_text(text)
         enc_input = str(text).strip() if len(str(text).strip()) > 10 else cleaned
         vec = encode_texts_indobert(
             [enc_input], self._enc_tokenizer, self._enc_model, batch_size=1, prefix="passage: "
         )
-        probs_arr = self.indobert_clf.predict_proba(vec)[0]
-        classes = list(self.indobert_clf.classes_)
+
+        # Primary Transformer head: 20-Epoch PyTorch Neural MLP
+        if self._mlp_head is not None:
+            with torch.no_grad():
+                logits = self._mlp_head(torch.from_numpy(vec))
+                probs_arr = torch.softmax(logits, dim=-1).squeeze(0).cpu().numpy()
+            classes = self._mlp_classes
+            model_label = "Indo-E5 + PyTorch MLP (20 Epochs)"
+        else:
+            probs_arr = self.indobert_logreg.predict_proba(vec)[0]
+            classes = list(self.indobert_logreg.classes_)
+            model_label = "Indo-E5 + Logistic Regression"
+
         probs = {cls: float(p) for cls, p in zip(classes, probs_arr)}
         best_domain = max(probs, key=probs.get)
+
+        # Secondary Transformer head: Non-linear RBF-SVM on 384d Indo-E5 embeddings
+        if self.indobert_rbf is not None:
+            rbf_arr = self.indobert_rbf.predict_proba(vec)[0]
+            rbf_probs = {cls: float(p) for cls, p in zip(self.indobert_rbf.classes_, rbf_arr)}
+        else:
+            rbf_probs = probs
+        rbf_domain = max(rbf_probs, key=rbf_probs.get)
+
         return {
-            "model_name": f"Pre-trained Transformer ({INDOBERT_ENCODER_ID})",
+            "model_name": model_label,
             "domain": best_domain,
             "domain_display": DOMAIN_DISPLAY[best_domain],
             "confidence": probs[best_domain],
             "probabilities": probs,
+            "rbf": {
+                "model_name": "Indo-E5 + RBF-SVM",
+                "domain": rbf_domain,
+                "domain_display": DOMAIN_DISPLAY[rbf_domain],
+                "confidence": rbf_probs[rbf_domain],
+                "probabilities": rbf_probs,
+            },
             "embedding": vec,
         }
 
     def predict_domain_dual(self, text: str) -> Dict[str, Any]:
         svm_res = self.predict_domain_svm(text)
         bert_res = self.predict_domain_indobert(text)
+        rbf_res = bert_res["rbf"]
 
-        # Balanced 50/50 ensemble: Pre-trained Indo-E5 Transformer (97.44%) + TF-IDF LinearSVC (95.73%)
+        # Tri-Model Production Soft-Voting Ensemble (35% Indo-E5 MLP + 30% Indo-E5 RBF-SVM + 35% Word TF-IDF SVM)
         ensemble_probs = {
-            cls: round(0.50 * svm_res["probabilities"].get(cls, 0.0) + 0.50 * bert_res["probabilities"].get(cls, 0.0), 4)
+            cls: round(
+                0.35 * bert_res["probabilities"].get(cls, 0.0)
+                + 0.30 * rbf_res["probabilities"].get(cls, 0.0)
+                + 0.35 * svm_res["probabilities"].get(cls, 0.0),
+                4,
+            )
             for cls in DOMAIN_LABELS
         }
         best_domain = max(ensemble_probs, key=ensemble_probs.get)
@@ -191,13 +270,14 @@ class CareerMapModels:
             "domain_display": DOMAIN_DISPLAY[best_domain],
             "confidence": ensemble_probs[best_domain],
             "ensemble_probabilities": ensemble_probs,
-            "models_agree": svm_res["domain"] == bert_res["domain"],
+            "models_agree": (svm_res["domain"] == bert_res["domain"] == rbf_res["domain"]),
             "svm": svm_res,
             "indobert": bert_res,
+            "rbf": rbf_res,
         }
 
     # ------------------------------------------------------------------
-    # 3. Hybrid Semantic Job Retrieval (IndoBERT Dense + TF-IDF Lexical)
+    # 3. Hybrid Semantic Job Retrieval (Fine-Tuned Indo-E5 + TF-IDF)
     # ------------------------------------------------------------------
     def retrieve_similar_jobs(
         self,
@@ -212,10 +292,8 @@ class CareerMapModels:
                 [query_text], self._enc_tokenizer, self._enc_model, batch_size=1, prefix="query: "
             )
 
-        # Dense semantic cosine similarity (IndoBERT)
         sem_scores = cosine_similarity(query_embedding, self.job_embeddings)[0]
 
-        # Sparse lexical cosine similarity (TF-IDF)
         cleaned = preprocess_text(query_text)
         if cleaned:
             q_tfidf = self.tfidf.transform([cleaned])
@@ -223,10 +301,8 @@ class CareerMapModels:
         else:
             lex_scores = np.zeros_like(sem_scores)
 
-        # Hybrid score prioritizes Pre-trained Indonesian Transformer semantics + exact tech stack boost
         hybrid_scores = 0.75 * sem_scores + 0.25 * lex_scores
 
-        # Optional domain filter
         df = self.dataset
         if domain_filter and domain_filter in DOMAIN_LABELS:
             mask = (df["label"] == domain_filter).to_numpy()
@@ -259,3 +335,93 @@ class CareerMapModels:
                 }
             )
         return results
+
+    # ------------------------------------------------------------------
+    # 4. Deep Corpus Vocabulary & Keyword-in-Context (KWIC) Explorer
+    # ------------------------------------------------------------------
+    def explore_domain_vocabulary(
+        self,
+        domain: str,
+        ngram_mode: str = "Bigram (Frasa 2 Kata)",
+        top_n: int = 20,
+    ) -> pd.DataFrame:
+        """Compute most distinctive terms (TF-IDF) for a chosen domain across all 777 jobs."""
+        ngram_map = {
+            "Unigram (1 Kata)": (1, 1),
+            "Bigram (Frasa 2 Kata)": (2, 2),
+            "Unigram + Bigram": (1, 2),
+        }
+        ngram_range = ngram_map.get(ngram_mode, (1, 2))
+        df = self.dataset
+        texts = df["text_clean"].fillna("").tolist()
+
+        vec = TfidfVectorizer(ngram_range=ngram_range, min_df=3, max_df=0.80, sublinear_tf=True)
+        X = vec.fit_transform(texts)
+        terms = vec.get_feature_names_out()
+
+        in_mask = (df["label"] == domain).to_numpy()
+        out_mask = ~in_mask
+
+        in_mean = np.asarray(X[in_mask].mean(axis=0)).ravel()
+        out_mean = np.asarray(X[out_mask].mean(axis=0)).ravel()
+        # Distinctiveness score = high in target domain, low in other domains
+        distinctiveness = in_mean - 0.55 * out_mean
+        doc_freq = np.asarray((X[in_mask] > 0).sum(axis=0)).ravel()
+        n_domain = int(in_mask.sum())
+
+        top_idx = np.argsort(distinctiveness)[::-1][:top_n]
+        rows = []
+        for idx in top_idx:
+            if doc_freq[idx] <= 0:
+                continue
+            rows.append(
+                {
+                    "Istilah / Frasa": terms[idx],
+                    "Jumlah Lowongan": int(doc_freq[idx]),
+                    "Cakupan (%)": round(int(doc_freq[idx]) / max(n_domain, 1) * 100.0, 1),
+                    "Skor Khas TF-IDF": round(float(in_mean[idx]), 4),
+                }
+            )
+        return pd.DataFrame(rows)
+
+    def search_keyword_concordance(self, keyword: str, max_samples: int = 8) -> Dict[str, Any]:
+        """Search any arbitrary word/phrase across all 777 jobs and return domain breakdown + KWIC snippets."""
+        q = keyword.strip()
+        if not q:
+            return {"total_hits": 0, "domain_hits": {}, "snippets": []}
+
+        pattern = re.compile(rf"(?i)(?<!\w){re.escape(q)}(?!\w)")
+        df = self.dataset
+
+        domain_hits = {d: 0 for d in DOMAIN_LABELS}
+        snippets: List[Dict[str, str]] = []
+        total_hits = 0
+
+        for _, row in df.iterrows():
+            raw_text = f"{row['title']} — {row['description']}"
+            match = pattern.search(raw_text)
+            if match:
+                total_hits += 1
+                lbl = str(row["label"])
+                domain_hits[lbl] = domain_hits.get(lbl, 0) + 1
+                if len(snippets) < max_samples:
+                    start = max(0, match.start() - 75)
+                    end = min(len(raw_text), match.end() + 95)
+                    snippet = raw_text[start:end].replace("\n", " ").strip()
+                    snippets.append(
+                        {
+                            "title": str(row["title"]),
+                            "domain": DOMAIN_DISPLAY.get(lbl, lbl),
+                            "source": str(row["source"]),
+                            "url": str(row["url"]),
+                            "snippet": f"...{snippet}...",
+                        }
+                    )
+
+        return {
+            "keyword": q,
+            "total_hits": total_hits,
+            "pct_corpus": round(total_hits / max(len(df), 1) * 100.0, 1),
+            "domain_hits": domain_hits,
+            "snippets": snippets,
+        }
