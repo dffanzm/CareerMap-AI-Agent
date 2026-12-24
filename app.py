@@ -478,10 +478,16 @@ render_html(
 
 
 @st.cache_resource(show_spinner="Memuat model NLP & Pre-trained Transformer dari Hugging Face...")
-def load_engine():
-    models = CareerMapModels(artifacts_dir="artifacts")
+def load_engine(cache_version: str = "v3-tri-model-kwic"):
+    import importlib
+    import src.agent as agent_mod
+    import src.predictor as pred_mod
+
+    importlib.reload(pred_mod)
+    importlib.reload(agent_mod)
+    models = pred_mod.CareerMapModels(artifacts_dir="artifacts")
     models.warmup_transformers()
-    agent = CareerMapAgent(models)
+    agent = agent_mod.CareerMapAgent(models)
     return models, agent
 
 
@@ -1657,7 +1663,7 @@ def page_evaluation(models: CareerMapModels) -> None:
 # ------------------------------------------------------------------------------
 def main() -> None:
     init_session_state()
-    models, agent = load_engine()
+    models, agent = load_engine("v3-tri-model-kwic")
 
     with st.sidebar:
         render_html(
