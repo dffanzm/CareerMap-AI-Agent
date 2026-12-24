@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import html as html_lib
+
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
 from src import (
-    DOMAIN_DESCRIPTIONS,
     DOMAIN_DISPLAY,
     DOMAIN_LABELS,
     INDOBERT_ENCODER_ID,
@@ -26,31 +27,387 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# Subtle, clean CSS for professional typography and visual hierarchy
+# ------------------------------------------------------------------------------
+# DESIGN SYSTEM & CUSTOM CSS (Clean, editorial SaaS aesthetic — no emoji clutter)
+# ------------------------------------------------------------------------------
 st.markdown(
     """
     <style>
-    .block-container { padding-top: 1.75rem; padding-bottom: 2.5rem; max-width: 1200px; }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    html, body, [class*="css"] {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    .block-container {
+        padding-top: 1.5rem;
+        padding-bottom: 3rem;
+        max-width: 1220px;
+    }
+
+    /* Hide default Streamlit deploy bar clutter while keeping sidebar toggle */
+    #MainMenu { visibility: hidden; }
+    footer { visibility: hidden; }
+
+    /* Sidebar polish */
+    [data-testid="stSidebar"] {
+        background-color: #F8FAFC;
+        border-right: 1px solid #E2E8F0;
+    }
+    .sidebar-brand {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 12px;
+        padding: 1rem 1.05rem;
+        margin-bottom: 1rem;
+    }
+    .sidebar-brand-title {
+        font-size: 1.08rem;
+        font-weight: 700;
+        color: #0F172A;
+        letter-spacing: -0.02em;
+        margin: 0;
+    }
+    .sidebar-brand-sub {
+        font-size: 0.78rem;
+        color: #64748B;
+        margin-top: 0.15rem;
+    }
+    .sidebar-id {
+        margin-top: 0.7rem;
+        padding-top: 0.65rem;
+        border-top: 1px solid #F1F5F9;
+        font-size: 0.8rem;
+        color: #334155;
+        line-height: 1.45;
+    }
+    .sidebar-spec {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 10px;
+        padding: 0.8rem 0.9rem;
+        font-size: 0.78rem;
+        color: #475569;
+        line-height: 1.6;
+    }
+    .sidebar-spec code {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.72rem;
+        background: #F1F5F9;
+        color: #1E293B;
+        padding: 0.1rem 0.35rem;
+        border-radius: 4px;
+    }
+
+    /* Page Hero Header */
+    .page-hero {
+        background: linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%);
+        border: 1px solid #DBEAFE;
+        border-radius: 14px;
+        padding: 1.35rem 1.6rem;
+        margin-bottom: 1.35rem;
+    }
+    .hero-kicker {
+        font-size: 0.73rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #2563EB;
+        margin-bottom: 0.3rem;
+    }
+    .hero-title {
+        font-size: 1.65rem;
+        font-weight: 700;
+        color: #0F172A;
+        letter-spacing: -0.025em;
+        margin: 0 0 0.35rem 0;
+        line-height: 1.2;
+    }
+    .hero-desc {
+        font-size: 0.92rem;
+        color: #475569;
+        margin: 0;
+        max-width: 820px;
+        line-height: 1.5;
+    }
+    .hero-badges {
+        margin-top: 0.85rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+    }
+    .hero-badge {
+        background: #FFFFFF;
+        border: 1px solid #CBD5E1;
+        color: #334155;
+        font-size: 0.75rem;
+        font-weight: 500;
+        padding: 0.22rem 0.65rem;
+        border-radius: 999px;
+    }
+    .hero-badge-blue {
+        background: #2563EB;
+        border: 1px solid #2563EB;
+        color: #FFFFFF;
+    }
+
+    /* Custom KPI Cards */
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.85rem;
+        margin: 0.5rem 0 1.2rem 0;
+    }
+    @media (max-width: 900px) {
+        .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .kpi-card {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 12px;
+        padding: 0.95rem 1.1rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    }
+    .kpi-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #64748B;
+        margin-bottom: 0.35rem;
+    }
+    .kpi-value {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #0F172A;
+        letter-spacing: -0.02em;
+        line-height: 1.2;
+    }
+    .kpi-sub {
+        font-size: 0.78rem;
+        color: #64748B;
+        margin-top: 0.3rem;
+    }
+    .progress-track {
+        width: 100%;
+        height: 6px;
+        background: #E2E8F0;
+        border-radius: 999px;
+        overflow: hidden;
+        margin-top: 0.45rem;
+    }
+    .progress-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: #2563EB;
+    }
+
+    /* Horizontal Agent Stepper */
+    .stepper-row {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.55rem;
+        margin: 0.4rem 0 1rem 0;
+    }
+    @media (max-width: 960px) {
+        .stepper-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .step-pill {
+        background: #F8FAFC;
+        border: 1px solid #E2E8F0;
+        border-top: 3px solid #2563EB;
+        border-radius: 8px;
+        padding: 0.6rem 0.75rem;
+    }
+    .step-phase {
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #2563EB;
+    }
+    .step-title {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #0F172A;
+        margin-top: 0.15rem;
+    }
+    .step-desc {
+        font-size: 0.74rem;
+        color: #64748B;
+        margin-top: 0.2rem;
+        line-height: 1.35;
+    }
+
+    /* Chips */
     .skill-chip {
-        display: inline-block; padding: 0.22rem 0.6rem; margin: 0.18rem 0.22rem 0.18rem 0;
-        border-radius: 999px; font-size: 0.82rem; font-weight: 500;
+        display: inline-block;
+        padding: 0.24rem 0.65rem;
+        margin: 0.18rem 0.24rem 0.18rem 0;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        line-height: 1.35;
     }
-    .chip-match { background: #DCFCE7; color: #166534; border: 1px solid #BBF7D0; }
-    .chip-gap { background: #FEE2E2; color: #991B1B; border: 1px solid #FECACA; }
+    .chip-match { background: #F0FDF4; color: #166534; border: 1px solid #BBF7D0; }
+    .chip-gap { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
     .chip-neutral { background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
-    .chip-subword { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; font-family: monospace; }
-    .chip-token { background: #F1F5F9; color: #0F172A; border: 1px solid #CBD5E1; font-family: monospace; }
+    .chip-special { background: #EDE9FE; color: #5B21B6; border: 1px solid #DDD6FE; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
+    .chip-subword { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
+    .chip-token { background: #F8FAFC; color: #0F172A; border: 1px solid #CBD5E1; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
+
+    /* Job Cards */
     .job-card {
-        border: 1px solid #E2E8F0; border-radius: 10px; padding: 1rem 1.15rem;
-        margin-bottom: 0.85rem; background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 12px;
+        padding: 1.05rem 1.2rem;
+        margin-bottom: 0.85rem;
+        background: #FFFFFF;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     }
-    .trace-box {
-        border-left: 3px solid #2563EB; padding: 0.45rem 0.85rem; margin-bottom: 0.55rem;
-        background: #F8FAFC; border-radius: 0 6px 6px 0; font-size: 0.9rem;
+    .job-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
     }
-    .section-kicker {
-        font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em;
-        color: #64748B; font-weight: 600; margin-bottom: 0.2rem;
+    .job-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #0F172A;
+    }
+    .job-meta {
+        font-size: 0.82rem;
+        color: #64748B;
+        margin-top: 0.15rem;
+    }
+    .match-badge {
+        background: #EFF6FF;
+        color: #1D4ED8;
+        border: 1px solid #BFDBFE;
+        font-weight: 700;
+        font-size: 0.85rem;
+        padding: 0.25rem 0.65rem;
+        border-radius: 8px;
+        white-space: nowrap;
+    }
+    .job-link {
+        display: inline-block;
+        margin-top: 0.55rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #2563EB !important;
+        text-decoration: none;
+        padding: 0.28rem 0.72rem;
+        border: 1px solid #BFDBFE;
+        border-radius: 7px;
+        background: #F8FAFC;
+    }
+
+    /* Roadmap & Interview Cards */
+    .roadmap-card {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-left: 4px solid #2563EB;
+        border-radius: 10px;
+        padding: 0.9rem 1.05rem;
+        margin-bottom: 0.75rem;
+    }
+    .roadmap-week {
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #2563EB;
+    }
+    .roadmap-focus {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #0F172A;
+        margin: 0.15rem 0 0.45rem 0;
+    }
+    .roadmap-body {
+        font-size: 0.85rem;
+        color: #334155;
+        line-height: 1.5;
+    }
+
+    .qa-card {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 10px;
+        padding: 0.95rem 1.1rem;
+        margin-bottom: 0.75rem;
+    }
+    .qa-tag {
+        display: inline-block;
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 0.16rem 0.55rem;
+        border-radius: 999px;
+        margin-bottom: 0.4rem;
+    }
+    .qa-tag-match { background: #F0FDF4; color: #166534; border: 1px solid #BBF7D0; }
+    .qa-tag-gap { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+    .qa-question {
+        font-size: 0.94rem;
+        font-weight: 600;
+        color: #0F172A;
+        margin-bottom: 0.35rem;
+    }
+    .qa-tip {
+        font-size: 0.84rem;
+        color: #475569;
+        line-height: 1.45;
+    }
+
+    /* Visual Architecture Diagram */
+    .arch-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.85rem;
+        margin: 0.8rem 0 1.4rem 0;
+    }
+    @media (max-width: 960px) {
+        .arch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .arch-card {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-top: 4px solid #2563EB;
+        border-radius: 12px;
+        padding: 1rem 1.05rem;
+    }
+    .arch-num {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #2563EB;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+    }
+    .arch-title {
+        font-size: 0.98rem;
+        font-weight: 700;
+        color: #0F172A;
+        margin: 0.2rem 0 0.5rem 0;
+    }
+    .arch-list {
+        font-size: 0.82rem;
+        color: #475569;
+        margin: 0;
+        padding-left: 1.05rem;
+        line-height: 1.5;
+    }
+
+    /* Tabs visual polish */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 0.4rem;
+        border-bottom: 1px solid #E2E8F0;
+    }
+    .stTabs [data-baseweb="tab"] {
+        padding: 0.55rem 1rem;
+        font-weight: 500;
+        font-size: 0.9rem;
     }
     </style>
     """,
@@ -58,7 +415,7 @@ st.markdown(
 )
 
 
-@st.cache_resource(show_spinner="Memuat model NLP & Pre-trained IndoBERT dari Hugging Face...")
+@st.cache_resource(show_spinner="Memuat model NLP & Pre-trained Transformer dari Hugging Face...")
 def load_engine():
     models = CareerMapModels(artifacts_dir="artifacts")
     models.warmup_transformers()
@@ -66,11 +423,63 @@ def load_engine():
     return models, agent
 
 
+def esc(text: object) -> str:
+    return html_lib.escape(str(text))
+
+
+def render_hero(kicker: str, title: str, desc: str, badges: list[tuple[str, bool]] | None = None) -> None:
+    badge_html = ""
+    if badges:
+        pills = "".join(
+            f'<span class="hero-badge {"hero-badge-blue" if primary else ""}">{esc(label)}</span>'
+            for label, primary in badges
+        )
+        badge_html = f'<div class="hero-badges">{pills}</div>'
+
+    st.markdown(
+        f"""
+        <div class="page-hero">
+            <div class="hero-kicker">{esc(kicker)}</div>
+            <div class="hero-title">{esc(title)}</div>
+            <p class="hero-desc">{esc(desc)}</p>
+            {badge_html}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_kpis(items: list[dict]) -> None:
+    cards = []
+    for item in items:
+        progress_html = ""
+        if "progress" in item:
+            pct = max(0, min(100, float(item["progress"])))
+            color = "#16A34A" if pct >= 70 else ("#2563EB" if pct >= 40 else "#DC2626")
+            progress_html = (
+                f'<div class="progress-track">'
+                f'<div class="progress-fill" style="width:{pct}%; background:{color};"></div>'
+                f"</div>"
+            )
+        sub_html = f'<div class="kpi-sub">{esc(item["sub"])}</div>' if item.get("sub") else ""
+        cards.append(
+            f"""
+            <div class="kpi-card">
+                <div class="kpi-label">{esc(item["label"])}</div>
+                <div class="kpi-value">{esc(item["value"])}</div>
+                {progress_html}
+                {sub_html}
+            </div>
+            """
+        )
+    st.markdown(f'<div class="kpi-grid">{"".join(cards)}</div>', unsafe_allow_html=True)
+
+
 def render_chips(items: list[str], css_class: str, empty_text: str = "-") -> None:
     if not items:
         st.caption(empty_text)
         return
-    html_str = "".join(f'<span class="skill-chip {css_class}">{item}</span>' for item in items)
+    html_str = "".join(f'<span class="skill-chip {css_class}">{esc(item)}</span>' for item in items)
     st.markdown(html_str, unsafe_allow_html=True)
 
 
@@ -139,75 +548,86 @@ PRESETS = {
 # PAGE 1: CAREERMAP AI AGENT (ANALYZER + INTERACTIVE CHAT)
 # ------------------------------------------------------------------------------
 def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
-    st.markdown('<div class="section-kicker">Produk Utama NLP Agent</div>', unsafe_allow_html=True)
-    st.title("CareerMap AI Agent")
-    st.write(
-        "Agen konsultan karier bidang teknologi berbasis Pre-trained Transformer Hugging Face "
-        "(IndoBERT WordPiece & Indo-E5 Semantic Encoder, akurasi uji 97.44%) serta 777 lowongan riil Indonesia."
+    render_hero(
+        kicker="Autonomous NLP Agent · UAS CPMK0503",
+        title="CareerMap AI Agent",
+        desc=(
+            "Asisten navigasi karier teknologi Indonesia berbasis Pre-trained Transformer Hugging Face "
+            "(IndoBERT WordPiece & Indo-E5 Semantic Encoder) yang terhubung ke 777 lowongan riil."
+        ),
+        badges=[
+            ("Indo-E5 Test Acc 97.44%", True),
+            ("TF-IDF + SVM 95.73%", False),
+            ("777 Lowongan Indonesia", False),
+            ("100% Hugging Face · Tanpa API Key", False),
+        ],
     )
 
     tab_analyzer, tab_chat = st.tabs(["Job-Fit Analyzer & Action Planner", "Agent Chat Interaktif"])
 
     # --- SUB-TAB A: ANALYZER ---
     with tab_analyzer:
-        st.caption("Pilih contoh profil cepat untuk simulasi, atau isi profil dan deskripsi lowongan sendiri:")
-        preset_cols = st.columns(len(PRESETS))
-        for col, (label, vals) in zip(preset_cols, PRESETS.items()):
-            if col.button(label, width="stretch"):
-                for k, v in vals.items():
-                    st.session_state[k] = v
-                st.rerun()
+        with st.container(border=True):
+            st.caption("Simulasi Cepat — pilih skenario profil untuk langsung mengisi form:")
+            preset_cols = st.columns(len(PRESETS))
+            for col, (label, vals) in zip(preset_cols, PRESETS.items()):
+                if col.button(label, width="stretch"):
+                    for k, v in vals.items():
+                        st.session_state[k] = v
+                    st.rerun()
 
-        col_left, col_right = st.columns(2, gap="large")
+        col_left, col_right = st.columns(2, gap="medium")
 
         with col_left:
-            st.subheader("1. Profil Kandidat")
-            cand_name = st.text_input("Nama Kandidat", key="cand_name")
-            cand_skills = st.text_area(
-                "Daftar Keterampilan (pisahkan dengan koma)",
-                key="cand_skills",
-                height=90,
-                help="Contoh: Python, SQL, Laravel, Figma, SEO",
-            )
-            uploaded_cv = st.file_uploader(
-                "Unggah CV Opsional (PDF atau TXT)",
-                type=["pdf", "txt"],
-                help="Agen akan otomatis mengekstrak teks dan skill dari CV yang diunggah.",
-            )
-            cv_text = ""
-            if uploaded_cv is not None:
-                cv_text, cv_msg = extract_cv_text(uploaded_cv)
-                if cv_text:
-                    st.success(cv_msg)
-                else:
-                    st.warning(cv_msg)
+            with st.container(border=True):
+                st.markdown("##### 1. Profil & CV Kandidat")
+                cand_name = st.text_input("Nama Kandidat", key="cand_name")
+                cand_skills = st.text_area(
+                    "Daftar Keterampilan (pisahkan dengan koma)",
+                    key="cand_skills",
+                    height=88,
+                    help="Contoh: Python, SQL, Laravel, Figma, SEO",
+                )
+                uploaded_cv = st.file_uploader(
+                    "Unggah CV Opsional (PDF atau TXT)",
+                    type=["pdf", "txt"],
+                    help="Agen akan otomatis mengekstrak teks dan skill dari CV yang diunggah.",
+                )
+                cv_text = ""
+                if uploaded_cv is not None:
+                    cv_text, cv_msg = extract_cv_text(uploaded_cv)
+                    if cv_text:
+                        st.success(cv_msg)
+                    else:
+                        st.warning(cv_msg)
 
         with col_right:
-            st.subheader("2. Lowongan Target (Opsional)")
-            job_title = st.text_input(
-                "Judul Posisi Target",
-                key="job_title",
-                help="Kosongkan jika ingin Agen merekomendasikan bidang & lowongan langsung dari profil/CV.",
-            )
-            job_company = st.text_input("Nama Perusahaan", key="job_company")
-            job_desc = st.text_area(
-                "Deskripsi / Kualifikasi Lowongan",
-                key="job_desc",
-                height=125,
-                help="Tempel deskripsi lowongan dari Glints, Loker.id, Kalibrr, atau LinkedIn.",
-            )
+            with st.container(border=True):
+                st.markdown("##### 2. Lowongan Target (Opsional)")
+                job_title = st.text_input(
+                    "Judul Posisi Target",
+                    key="job_title",
+                    help="Kosongkan jika ingin Agen merekomendasikan bidang & lowongan langsung dari profil/CV.",
+                )
+                job_company = st.text_input("Nama Perusahaan", key="job_company")
+                job_desc = st.text_area(
+                    "Deskripsi / Kualifikasi Lowongan",
+                    key="job_desc",
+                    height=122,
+                    help="Tempel deskripsi lowongan dari Glints, Loker.id, Kalibrr, atau LinkedIn.",
+                )
 
-        opt_col1, opt_col2 = st.columns([2, 1])
-        with opt_col1:
+        act_left, act_right = st.columns([2.2, 1], vertical_alignment="center")
+        with act_left:
             filter_domain = st.checkbox(
-                "Filter rekomendasi lowongan berdasarkan domain terprediksi",
+                "Batasi rekomendasi lowongan pada domain terprediksi",
                 value=True,
             )
-        with opt_col2:
-            run_clicked = st.button("Jalankan Analisis CareerMap Agent", type="primary", width="stretch")
+        with act_right:
+            run_clicked = st.button("Jalankan Analisis Agent", type="primary", width="stretch")
 
         if run_clicked:
-            with st.spinner("Agen menjalankan Perception -> Reasoning -> Retrieval -> Action..."):
+            with st.spinner("Menjalankan 5 langkah Agent: Perception -> Reasoning -> Retrieval -> Action..."):
                 result = agent.run_full_analysis(
                     candidate_name=cand_name,
                     skills_text=cand_skills,
@@ -221,54 +641,84 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
 
         res = st.session_state.get("last_analysis")
         if res is not None:
-            st.divider()
+            st.markdown("---")
             gap = res["gap"]
             clf = res["classification"]
+            agree_txt = "SVM & Indo-E5 sepakat" if clf["models_agree"] else "Ensemble dual-model"
 
-            # Top KPI row
-            m1, m2, m3, m4 = st.columns(4)
-            m1.metric("Domain Terprediksi", res["domain_display"])
-            m2.metric("Keyakinan Ensemble", f"{clf['confidence']*100:.1f}%")
-            m3.metric("Skor Kesiapan (Job-Fit)", f"{gap['readiness_score']:.1f}%")
-            m4.metric(
-                "Skill Terpenuhi",
-                f"{len(gap['matched_skills'])} / {len(gap['required_skills'])}",
+            render_kpis(
+                [
+                    {
+                        "label": "Domain Terprediksi",
+                        "value": res["domain_display"],
+                        "sub": agree_txt,
+                    },
+                    {
+                        "label": "Keyakinan Model",
+                        "value": f"{clf['confidence']*100:.1f}%",
+                        "sub": f"Indo-E5 {clf['indobert']['confidence']*100:.0f}% · SVM {clf['svm']['confidence']*100:.0f}%",
+                    },
+                    {
+                        "label": "Skor Kesiapan (Job-Fit)",
+                        "value": f"{gap['readiness_score']:.1f}%",
+                        "progress": gap["readiness_score"],
+                        "sub": f"{len(gap['matched_skills'])} dari {len(gap['required_skills'])} kualifikasi terpenuhi",
+                    },
+                    {
+                        "label": "Lowongan Riil Cocok",
+                        "value": f"{len(res['recommended_jobs'])} Posisi",
+                        "sub": (
+                            f"Match tertinggi {res['recommended_jobs'][0]['similarity_pct']}%"
+                            if res["recommended_jobs"]
+                            else "Tidak ditemukan"
+                        ),
+                    },
+                ]
             )
 
-            # Agent Tool-Calling Trace
-            with st.expander("Lihat Agent Reasoning & Tool Trace (5 Langkah Otonom)", expanded=False):
-                for step in res["trace"]:
-                    st.markdown(
-                        f'<div class="trace-box"><strong>Langkah {step.step_no} [{step.phase}] — {step.tool_name}</strong><br/>{step.summary}</div>',
-                        unsafe_allow_html=True,
-                    )
+            # Visual 5-Step Autonomous Agent Execution Stepper
+            st.caption("Alur Eksekusi Autonomous Agent (Perception -> Reasoning -> Retrieval -> Action)")
+            step_cards = "".join(
+                f"""
+                <div class="step-pill">
+                    <div class="step-phase">{step.step_no}. {esc(step.phase)}</div>
+                    <div class="step-title">{esc(step.tool_name.split('(')[0].strip())}</div>
+                    <div class="step-desc">{esc(step.summary)}</div>
+                </div>
+                """
+                for step in res["trace"]
+            )
+            st.markdown(f'<div class="stepper-row">{step_cards}</div>', unsafe_allow_html=True)
 
             out_t1, out_t2, out_t3, out_t4 = st.tabs(
                 [
-                    "Skill Gap & Benchmark Pasar",
+                    "Skill Gap & Benchmark",
                     "Rekomendasi Lowongan Riil",
                     "Roadmap 4 Minggu & Cover Letter",
                     "Persiapan Interview",
                 ]
             )
 
-            # Result Tab 1: Skill Gap & Probabilities
+            # Result Tab 1: Skill Gap & Dual Model Probabilities
             with out_t1:
-                c_left, c_right = st.columns([1.2, 1], gap="large")
+                c_left, c_right = st.columns([1.15, 1], gap="large")
                 with c_left:
-                    st.markdown("**Skill Terpenuhi (Match)**")
-                    render_chips(gap["matched_skills"], "chip-match", "Belum ada skill yang cocok.")
+                    with st.container(border=True):
+                        st.markdown("**Skill Terpenuhi (Match)**")
+                        render_chips(gap["matched_skills"], "chip-match", "Belum ada skill yang cocok.")
 
-                    st.markdown("**Skill Belum Terpenuhi (Prioritas Gap)**")
-                    gap_labels = [
-                        f"{m['skill']} ({m['market_pct']}% pasar)" if m["market_pct"] > 0 else m["skill"]
-                        for m in gap["missing_details"]
-                    ]
-                    render_chips(gap_labels, "chip-gap", "Seluruh kualifikasi inti telah terpenuhi.")
+                        st.markdown("<div style='height:0.65rem'></div>", unsafe_allow_html=True)
+                        st.markdown("**Skill Belum Terpenuhi (Diurutkan Berdasarkan Demand Pasar)**")
+                        gap_labels = [
+                            f"{m['skill']} ({m['market_pct']}% pasar)" if m["market_pct"] > 0 else m["skill"]
+                            for m in gap["missing_details"]
+                        ]
+                        render_chips(gap_labels, "chip-gap", "Seluruh kualifikasi inti telah terpenuhi.")
 
-                    if gap["extra_strengths"]:
-                        st.markdown("**Keterampilan Tambahan Kandidat**")
-                        render_chips(gap["extra_strengths"], "chip-neutral")
+                        if gap["extra_strengths"]:
+                            st.markdown("<div style='height:0.65rem'></div>", unsafe_allow_html=True)
+                            st.markdown("**Keterampilan Tambahan Kandidat**")
+                            render_chips(gap["extra_strengths"], "chip-neutral")
 
                     if gap["used_market_fallback"]:
                         st.info(
@@ -277,61 +727,67 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
                         )
 
                 with c_right:
-                    st.markdown("**Distribusi Probabilitas 4 Domain (Dual Model)**")
-                    prob_rows = []
-                    for d in DOMAIN_LABELS:
-                        prob_rows.append(
-                            {
-                                "Domain": DOMAIN_DISPLAY[d],
-                                "TF-IDF + LinearSVC": round(clf["svm"]["probabilities"][d] * 100, 1),
-                                "Pre-trained Indo-E5": round(clf["indobert"]["probabilities"][d] * 100, 1),
-                                "Ensemble": round(clf["ensemble_probabilities"][d] * 100, 1),
-                            }
+                    with st.container(border=True):
+                        st.markdown("**Distribusi Probabilitas 4 Domain (Dual Model)**")
+                        prob_rows = []
+                        for d in DOMAIN_LABELS:
+                            prob_rows.append(
+                                {
+                                    "Domain": DOMAIN_DISPLAY[d],
+                                    "TF-IDF + LinearSVC": round(clf["svm"]["probabilities"][d] * 100, 1),
+                                    "Pre-trained Indo-E5": round(clf["indobert"]["probabilities"][d] * 100, 1),
+                                    "Ensemble": round(clf["ensemble_probabilities"][d] * 100, 1),
+                                }
+                            )
+                        prob_df = pd.DataFrame(prob_rows)
+                        fig = px.bar(
+                            prob_df.melt(id_vars="Domain", var_name="Model", value_name="Probabilitas (%)"),
+                            x="Probabilitas (%)",
+                            y="Domain",
+                            color="Model",
+                            barmode="group",
+                            orientation="h",
+                            height=280,
+                            color_discrete_sequence=["#94A3B8", "#38BDF8", "#1D4ED8"],
                         )
-                    prob_df = pd.DataFrame(prob_rows)
-                    fig = px.bar(
-                        prob_df.melt(id_vars="Domain", var_name="Model", value_name="Probabilitas (%)"),
-                        x="Probabilitas (%)",
-                        y="Domain",
-                        color="Model",
-                        barmode="group",
-                        orientation="h",
-                        height=290,
-                        color_discrete_sequence=["#2563EB", "#0EA5E9", "#1E293B"],
-                    )
-                    fig.update_layout(margin=dict(l=10, r=10, t=10, b=10), legend_title_text="")
-                    st.plotly_chart(fig, width="stretch")
+                        fig.update_layout(
+                            margin=dict(l=5, r=10, t=5, b=5),
+                            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title=None),
+                            xaxis=dict(range=[0, 105], gridcolor="#F1F5F9"),
+                            yaxis=dict(title=None),
+                            plot_bgcolor="#FFFFFF",
+                        )
+                        st.plotly_chart(fig, width="stretch")
 
-            # Result Tab 2: Real Job Recommendations (IndoBERT Semantic Search)
+            # Result Tab 2: Real Job Recommendations
             with out_t2:
-                st.markdown(
-                    f"Menampilkan **Top-{len(res['recommended_jobs'])} lowongan riil** dari 777 data hasil scraping "
-                    f"(Glints, Loker.id, Kalibrr) menggunakan **Hybrid IndoBERT Semantic + TF-IDF Cosine Similarity**."
+                st.caption(
+                    f"Menampilkan Top-{len(res['recommended_jobs'])} lowongan riil dari 777 data terkurasi "
+                    "(Glints, Loker.id, Kalibrr) menggunakan Hybrid Pre-trained Indo-E5 Semantic + TF-IDF Cosine Similarity."
                 )
                 for idx, job in enumerate(res["recommended_jobs"], 1):
                     skills_html = "".join(
-                        f'<span class="skill-chip chip-neutral">{s}</span>' for s in job["skills"][:7]
+                        f'<span class="skill-chip chip-neutral">{esc(s)}</span>' for s in job["skills"][:8]
                     )
                     st.markdown(
                         f"""
                         <div class="job-card">
-                            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem;">
+                            <div class="job-card-header">
                                 <div>
-                                    <strong style="font-size:1.02rem;">{idx}. {job['title']}</strong><br/>
-                                    <span style="color:#64748B; font-size:0.86rem;">
-                                        Domain: {job['domain_display']} &middot; Sumber: {job['source']}
-                                    </span>
+                                    <div class="job-title">{idx}. {esc(job['title'])}</div>
+                                    <div class="job-meta">
+                                        Domain: <strong>{esc(job['domain_display'])}</strong> &middot;
+                                        Portal: {esc(job['source'])} &middot;
+                                        Semantic {job['semantic_pct']}% &middot; Lexical {job['lexical_pct']}%
+                                    </div>
                                 </div>
-                                <div style="text-align:right; white-space:nowrap;">
-                                    <strong style="color:#2563EB; font-size:1.05rem;">{job['similarity_pct']}% Match</strong><br/>
-                                    <span style="color:#64748B; font-size:0.78rem;">
-                                        IndoBERT {job['semantic_pct']}% &middot; Lexical {job['lexical_pct']}%
-                                    </span>
-                                </div>
+                                <div class="match-badge">{job['similarity_pct']}% Match</div>
                             </div>
-                            <p style="margin:0.55rem 0 0.45rem 0; font-size:0.9rem; color:#334155;">{job['description_preview']}</p>
-                            <div style="margin-bottom:0.45rem;">{skills_html}</div>
-                            <a href="{job['url']}" target="_blank" style="font-size:0.86rem; font-weight:600; color:#2563EB; text-decoration:none;">
+                            <p style="margin:0.65rem 0 0.5rem 0; font-size:0.88rem; color:#334155; line-height:1.5;">
+                                {esc(job['description_preview'])}
+                            </p>
+                            <div>{skills_html}</div>
+                            <a href="{esc(job['url'])}" target="_blank" class="job-link">
                                 Buka Tautan Lowongan Asli &rarr;
                             </a>
                         </div>
@@ -341,80 +797,108 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
 
             # Result Tab 3: Roadmap & Cover Letter
             with out_t3:
-                r_col, c_col = st.columns([1.05, 1], gap="large")
+                r_col, c_col = st.columns([1.08, 1], gap="large")
                 with r_col:
-                    st.markdown("**Roadmap Pembelajaran Adaptif (4 Minggu)**")
+                    st.markdown("##### Roadmap Pembelajaran Adaptif (4 Minggu)")
                     for week in res["roadmap"]:
-                        with st.container(border=True):
-                            st.markdown(f"**{week['week']}**")
-                            st.caption(f"Fokus: {week['focus']}")
-                            st.markdown(f"- **Materi Inti:** {week['materi']}")
-                            st.markdown(f"- **Target Praktik:** {week['deliverable']}")
+                        st.markdown(
+                            f"""
+                            <div class="roadmap-card">
+                                <div class="roadmap-week">{esc(week['week'])}</div>
+                                <div class="roadmap-focus">{esc(week['focus'])}</div>
+                                <div class="roadmap-body">
+                                    <strong>Materi Inti:</strong> {esc(week['materi'])}<br/>
+                                    <strong>Target Praktik:</strong> {esc(week['deliverable'])}
+                                </div>
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
 
                 with c_col:
-                    st.markdown("**Draf Cover Letter Resmi (Siap Sunting & Unduh)**")
-                    edited_letter = st.text_area(
-                        "Sunting teks jika diperlukan",
-                        value=res["cover_letter"],
-                        height=340,
-                        label_visibility="collapsed",
-                    )
-                    st.download_button(
-                        label="Unduh Cover Letter (.txt)",
-                        data=edited_letter.encode("utf-8"),
-                        file_name=f"cover_letter_{res['domain']}.txt",
-                        mime="text/plain",
-                        width="stretch",
-                    )
+                    st.markdown("##### Draf Cover Letter Resmi")
+                    with st.container(border=True):
+                        edited_letter = st.text_area(
+                            "Sunting teks jika diperlukan",
+                            value=res["cover_letter"],
+                            height=360,
+                            label_visibility="collapsed",
+                        )
+                        st.download_button(
+                            label="Unduh Cover Letter (.txt)",
+                            data=edited_letter.encode("utf-8"),
+                            file_name=f"cover_letter_{res['domain']}.txt",
+                            mime="text/plain",
+                            type="primary",
+                            width="stretch",
+                        )
 
             # Result Tab 4: Technical Interview Coaching
             with out_t4:
                 kit = res["interview_kit"]
-                st.markdown("**Simulasi Pertanyaan Wawancara Teknis (Sesuai Skill Match & Gap)**")
+                st.markdown("##### Simulasi Pertanyaan Wawancara Teknis")
                 for i, q in enumerate(kit["questions"], 1):
-                    with st.container(border=True):
-                        st.markdown(f"**{i}. [{q['category']}]** {q['question']}")
-                        st.caption(f"Strategi jawaban: {q['tip']}")
+                    is_gap = "Gap" in q["category"]
+                    tag_cls = "qa-tag-gap" if is_gap else "qa-tag-match"
+                    st.markdown(
+                        f"""
+                        <div class="qa-card">
+                            <span class="qa-tag {tag_cls}">{esc(q['category'])}</span>
+                            <div class="qa-question">{i}. {esc(q['question'])}</div>
+                            <div class="qa-tip"><strong>Strategi jawaban:</strong> {esc(q['tip'])}</div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
 
-                st.markdown("**Pertanyaan Strategis untuk Ditanyakan ke Rekruter**")
-                for q in kit["ask_recruiter"]:
-                    st.markdown(f"- {q}")
+                with st.container(border=True):
+                    st.markdown("**Pertanyaan Strategis untuk Ditanyakan Balik ke Rekruter**")
+                    for q in kit["ask_recruiter"]:
+                        st.markdown(f"- {q}")
 
     # --- SUB-TAB B: INTERACTIVE MULTI-TURN CHAT ---
     with tab_chat:
-        st.write(
-            "Berinteraksi langsung dengan CareerMap Agent menggunakan bahasa alami. "
-            "Agen secara otonom memilih tool NLP yang relevan (IndoBERT Semantic Search, "
-            "Dual Classifier, Market Benchmark, Roadmap, Cover Letter, atau Interview Coach)."
-        )
+        with st.container(border=True):
+            st.markdown("##### Konsultasi Bahasa Alami dengan CareerMap Agent")
+            st.caption(
+                "Agen secara otonom mengenali intensi pesan Anda dan memilih tool NLP yang sesuai "
+                "(Indo-E5 Semantic Search, Dual Classifier, WordPiece Inspector, Market Stats, Roadmap, atau Interview Coach)."
+            )
+            quick_prompts = [
+                "Carikan lowongan magang Python dan SQL",
+                "Skill apa yang paling dicari di bidang Data & AI?",
+                "Buatkan roadmap belajar untuk menjadi Backend Developer",
+                "Kasih latihan soal interview untuk React dan Git",
+                "Buatkan cover letter untuk posisi Data Analyst di Gojek",
+                "Cek teks ini masuk bidang apa: Merancang wireframe mobile app dengan Figma",
+            ]
+            q_cols = st.columns(3)
+            selected_quick = None
+            for idx, qp in enumerate(quick_prompts):
+                if q_cols[idx % 3].button(qp, key=f"qp_{idx}", width="stretch"):
+                    selected_quick = qp
 
-        quick_prompts = [
-            "Carikan lowongan magang Python dan SQL",
-            "Skill apa yang paling dicari di bidang Data & AI?",
-            "Buatkan roadmap belajar untuk menjadi Backend Developer",
-            "Kasih latihan soal interview untuk React dan Git",
-            "Cek teks ini masuk bidang apa: Merancang wireframe mobile app dengan Figma dan prototyping",
-        ]
-        st.caption("Contoh perintah cepat:")
-        q_cols = st.columns(3)
-        selected_quick = None
-        for idx, qp in enumerate(quick_prompts):
-            if q_cols[idx % 3].button(qp, key=f"qp_{idx}", width="stretch"):
-                selected_quick = qp
+        if st.session_state["chat_history"]:
+            _, clr_col = st.columns([5, 1])
+            if clr_col.button("Reset Chat", width="stretch"):
+                st.session_state["chat_history"] = []
+                st.rerun()
 
-        if st.session_state["chat_history"] and st.button("Bersihkan Riwayat Chat"):
-            st.session_state["chat_history"] = []
-            st.rerun()
+        if not st.session_state["chat_history"]:
+            st.info(
+                "Belum ada percakapan. Klik salah satu contoh perintah di atas atau tulis pertanyaan "
+                "Anda pada kolom input di bawah."
+            )
 
         for msg in st.session_state["chat_history"]:
             with st.chat_message(msg["role"]):
                 st.markdown(msg["content"])
                 if msg.get("trace"):
-                    with st.expander("Agent Tool Trace", expanded=False):
+                    with st.expander("Lihat Agent Tool Trace", expanded=False):
                         for step in msg["trace"]:
                             st.markdown(f"- **[{step.phase}] {step.tool_name}**: {step.summary}")
 
-        typed_prompt = st.chat_input("Tulis pertanyaan atau tempel profil/lowongan di sini...")
+        typed_prompt = st.chat_input("Tulis pertanyaan, profil skill, atau tempel deskripsi lowongan...")
         active_prompt = selected_quick or typed_prompt
 
         if active_prompt:
@@ -424,10 +908,10 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
 
             ctx = st.session_state.get("last_analysis") or {}
             with st.chat_message("assistant"):
-                with st.spinner("Agen memproses intensi dan menjalankan tool NLP..."):
+                with st.spinner("Agen menganalisis intensi dan mengeksekusi tool NLP..."):
                     response = agent.chat(active_prompt, context=ctx)
                 st.markdown(response["reply"])
-                with st.expander("Agent Tool Trace", expanded=False):
+                with st.expander("Lihat Agent Tool Trace", expanded=False):
                     for step in response["trace"]:
                         st.markdown(f"- **[{step.phase}] {step.tool_name}**: {step.summary}")
 
@@ -444,23 +928,31 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
 # PAGE 2: INDOBERT & NLP PIPELINE INSPECTOR
 # ------------------------------------------------------------------------------
 def page_inspector(models: CareerMapModels) -> None:
-    st.markdown('<div class="section-kicker">Transparansi Teknis NLP & Pre-trained Transformer</div>', unsafe_allow_html=True)
-    st.title("IndoBERT WordPiece & Pipeline Inspector")
-    st.write(
-        "Uji kalimat lowongan atau profil kandidat secara bebas untuk melihat tahapan preprocessing, "
-        f"hasil tokenisasi WordPiece (`{INDOBERT_TOKENIZER_ID}`), perbandingan klasifikasi model, dan ekstraksi skill."
-    )
-
-    sample_text = st.text_area(
-        "Masukkan Teks Bebas (Bahasa Indonesia / Inggris)",
-        value=(
-            "Kami mencari Junior Backend Developer yang menguasai Laravel, Docker, "
-            "dan RESTful API untuk magang WFO di Jakarta."
+    render_hero(
+        kicker="Transparansi Teknis NLP · Pre-trained Transformer",
+        title="IndoBERT WordPiece & Pipeline Inspector",
+        desc=(
+            f"Inspeksi langsung tahapan text preprocessing, pemecahan subword WordPiece ({INDOBERT_TOKENIZER_ID}), "
+            "komparasi probabilitas Dual Model, dan ekstraksi skill pada kalimat bebas."
         ),
-        height=105,
+        badges=[
+            (f"Tokenizer: {INDOBERT_TOKENIZER_ID}", True),
+            (f"Encoder: {INDOBERT_ENCODER_ID}", False),
+        ],
     )
 
-    if st.button("Jalankan Inspeksi Pipeline NLP", type="primary"):
+    with st.container(border=True):
+        sample_text = st.text_area(
+            "Masukkan Teks Lowongan atau Profil Bebas",
+            value=(
+                "Kami mencari Junior Backend Developer yang menguasai Laravel, Docker, "
+                "dan RESTful API untuk magang WFO di Jakarta."
+            ),
+            height=95,
+        )
+        run_inspect = st.button("Jalankan Inspeksi Pipeline NLP", type="primary")
+
+    if run_inspect:
         if not sample_text.strip():
             st.warning("Masukkan teks terlebih dahulu.")
             return
@@ -471,64 +963,93 @@ def page_inspector(models: CareerMapModels) -> None:
         skills = sorted(temukan_skill(sample_text))
 
         # 1. WordPiece Tokenization
-        st.subheader(f"1. Tokenisasi WordPiece ({wp['model_id']})")
-        k1, k2, k3, k4 = st.columns(4)
-        k1.metric("Total Token", wp["num_tokens"])
-        k2.metric("Subword ('##')", wp["num_subwords"])
-        k3.metric("Vocab Size", f"{wp['vocab_size']:,}")
-        k4.metric("Token Khusus", f"[CLS]={wp['cls_id']}, [SEP]={wp['sep_id']}")
-
-        token_html = "".join(
-            f'<span class="skill-chip {"chip-subword" if t.startswith("##") else "chip-token"}">{t} <sub>{tid}</sub></span>'
-            for t, tid in wp["pairs"]
+        st.markdown("#### 1. Hasil Tokenisasi WordPiece (IndoBERT Base)")
+        render_kpis(
+            [
+                {"label": "Total Token", "value": str(wp["num_tokens"]), "sub": "Termasuk [CLS] & [SEP]"},
+                {"label": "Subword ('##')", "value": str(wp["num_subwords"]), "sub": "Pecahan kata teknis/OOV"},
+                {"label": "Ukuran Vocab", "value": f"{wp['vocab_size']:,}", "sub": "IndoNLU Indo4B"},
+                {"label": "Token Khusus", "value": f"{wp['cls_id']} / {wp['sep_id']}", "sub": "[CLS] awal · [SEP] akhir"},
+            ]
         )
-        st.markdown("**Visualisasi Token & Input IDs** *(kuning menandakan subword pecahan `##`)*:")
-        st.markdown(token_html, unsafe_allow_html=True)
 
-        with st.expander("Lihat Tensor Numerik Mentah (input_ids & attention_mask)"):
-            st.code(
-                f"tokens         = {wp['tokens']}\n"
-                f"input_ids      = {wp['input_ids']}\n"
-                f"attention_mask = {wp['attention_mask']}",
-                language="python",
-            )
+        with st.container(border=True):
+            st.caption("Legenda warna: Ungu = Token Khusus ([CLS]/[SEP]) · Kuning = Subword Lanjutan (##) · Abu = Token Utuh")
+            token_parts = []
+            for tok, tid in wp["pairs"]:
+                if tok in ("[CLS]", "[SEP]"):
+                    cls = "chip-special"
+                elif tok.startswith("##"):
+                    cls = "chip-subword"
+                else:
+                    cls = "chip-token"
+                token_parts.append(f'<span class="skill-chip {cls}">{esc(tok)} <sub style="opacity:0.65">{tid}</sub></span>')
+            st.markdown("".join(token_parts), unsafe_allow_html=True)
 
-        st.divider()
+            with st.expander("Lihat Output Numerik Mentah (tokens, input_ids, attention_mask)"):
+                st.code(
+                    f"tokens         = {wp['tokens']}\n"
+                    f"input_ids      = {wp['input_ids']}\n"
+                    f"attention_mask = {wp['attention_mask']}",
+                    language="python",
+                )
 
-        # 2. Dual Model Comparison
-        st.subheader("2. Perbandingan Prediksi Domain: Supervised ML vs Pre-trained Transformer")
-        c1, c2 = st.columns(2, gap="large")
+        # 2. Dual Model Classification Comparison
+        st.markdown("#### 2. Perbandingan Prediksi Domain: Supervised ML vs Pre-trained Transformer")
+        c1, c2 = st.columns([1.2, 1], gap="large")
         with c1:
-            svm_res = dual["svm"]
-            st.markdown(f"**TF-IDF + LinearSVC** -> `{svm_res['domain_display']}` ({svm_res['confidence']*100:.1f}%)")
-            svm_df = pd.DataFrame(
-                [{"Domain": DOMAIN_DISPLAY[d], "Prob (%)": round(svm_res["probabilities"][d] * 100, 1)} for d in DOMAIN_LABELS]
-            )
-            st.dataframe(svm_df, hide_index=True, width="stretch")
+            with st.container(border=True):
+                comp_rows = []
+                for d in DOMAIN_LABELS:
+                    comp_rows.append(
+                        {
+                            "Domain": DOMAIN_DISPLAY[d],
+                            "TF-IDF + LinearSVC": round(dual["svm"]["probabilities"][d] * 100, 1),
+                            "Pre-trained Indo-E5": round(dual["indobert"]["probabilities"][d] * 100, 1),
+                        }
+                    )
+                comp_df = pd.DataFrame(comp_rows)
+                fig_cmp = px.bar(
+                    comp_df.melt(id_vars="Domain", var_name="Model", value_name="Probabilitas (%)"),
+                    x="Probabilitas (%)",
+                    y="Domain",
+                    color="Model",
+                    barmode="group",
+                    orientation="h",
+                    height=265,
+                    color_discrete_sequence=["#64748B", "#2563EB"],
+                )
+                fig_cmp.update_layout(
+                    margin=dict(l=5, r=10, t=5, b=5),
+                    legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title=None),
+                    xaxis=dict(range=[0, 105], gridcolor="#F1F5F9"),
+                    yaxis=dict(title=None),
+                    plot_bgcolor="#FFFFFF",
+                )
+                st.plotly_chart(fig_cmp, width="stretch")
 
         with c2:
-            bert_res = dual["indobert"]
-            st.markdown(f"**Pre-trained Indonesian Transformer ({INDOBERT_ENCODER_ID})** -> `{bert_res['domain_display']}` ({bert_res['confidence']*100:.1f}%)")
-            bert_df = pd.DataFrame(
-                [{"Domain": DOMAIN_DISPLAY[d], "Prob (%)": round(bert_res["probabilities"][d] * 100, 1)} for d in DOMAIN_LABELS]
-            )
-            st.dataframe(bert_df, hide_index=True, width="stretch")
+            with st.container(border=True):
+                st.markdown("**Ringkasan Keputusan Model**")
+                st.markdown(
+                    f"- **TF-IDF + LinearSVC**: `{dual['svm']['domain_display']}` (**{dual['svm']['confidence']*100:.1f}%**)\n"
+                    f"- **Pre-trained Indo-E5**: `{dual['indobert']['domain_display']}` (**{dual['indobert']['confidence']*100:.1f}%**)\n"
+                    f"- **Keputusan Ensemble**: `{dual['domain_display']}` (**{dual['confidence']*100:.1f}%**)"
+                )
+                st.markdown("<div style='height:0.4rem'></div>", unsafe_allow_html=True)
+                st.markdown("**Skill Terdeteksi (Overlap-Masked Regex)**")
+                render_chips(skills, "chip-match", "Tidak ada skill kamus yang cocok pada kalimat ini.")
 
-        st.divider()
-
-        # 3. Preprocessing Steps & Skill Extraction
-        st.subheader("3. Tahapan Preprocessing & Ekstraksi Keterampilan")
-        st.markdown("**Skill Terdeteksi (Overlap-Masked Regex):**")
-        render_chips(skills, "chip-match", "Tidak ada skill teknis dari kamus yang cocok pada kalimat ini.")
-
+        # 3. Preprocessing Pipeline Table
+        st.markdown("#### 3. Jejak 5 Tahap Preprocessing Teks")
         prep_table = pd.DataFrame(
             [
                 {"Tahap": "0. Teks Mentah", "Hasil": steps["raw"]},
-                {"Tahap": "1. Pembersihan HTML", "Hasil": steps["step1_html"]},
+                {"Tahap": "1. Pembersihan Tag HTML", "Hasil": steps["step1_html"]},
                 {"Tahap": "2. Case Folding", "Hasil": steps["step2_case_folding"]},
-                {"Tahap": "3. Hapus URL, Email, Simbol & Angka", "Hasil": steps["step3_clean_symbols"]},
-                {"Tahap": "4. Normalisasi Slang Indonesia", "Hasil": steps["step4_slang_normalized"]},
-                {"Tahap": "5. Stopword Removal (dengan Whitelist KEEP)", "Hasil": steps["step5_text_clean"]},
+                {"Tahap": "3. Hapus URL, Email, Angka & Simbol", "Hasil": steps["step3_clean_symbols"]},
+                {"Tahap": "4. Normalisasi Slang Bahasa Indonesia", "Hasil": steps["step4_slang_normalized"]},
+                {"Tahap": "5. Stopword Removal (Whitelist KEEP)", "Hasil": steps["step5_text_clean"]},
             ]
         )
         st.dataframe(prep_table, hide_index=True, width="stretch")
@@ -538,239 +1059,292 @@ def page_inspector(models: CareerMapModels) -> None:
 # PAGE 3: MARKET INTELLIGENCE (777 REAL SCRAPED JOBS)
 # ------------------------------------------------------------------------------
 def page_market(models: CareerMapModels) -> None:
-    st.markdown('<div class="section-kicker">Analisis Data Riil Hasil Web Scraping</div>', unsafe_allow_html=True)
-    st.title("Market Intelligence — 777 Lowongan Tech Indonesia")
     stats = models.market_stats
     df = models.dataset
 
-    k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Data Mentah Scraped", f"{stats['total_raw']}")
-    k2.metric("Data Bersih Terkurasi", f"{stats['total_clean']}")
-    k3.metric("Jumlah Domain", len(DOMAIN_LABELS))
-    k4.metric("Portal Sumber", f"{len(stats['source_counts'])} (Glints, Loker.id, Kalibrr)")
+    render_hero(
+        kicker="Data Intelligence · Korpus Lowongan Tech Indonesia",
+        title="Market Intelligence — 777 Lowongan Terkurasi",
+        desc=(
+            "Eksplorasi distribusi bidang pekerjaan, peringkat keterampilan teknis paling banyak diminta industri, "
+            "serta direktori lowongan riil hasil web scraping dari Glints, Loker.id, dan Kalibrr."
+        ),
+    )
 
-    col_a, col_b = st.columns([1, 1.3], gap="large")
+    render_kpis(
+        [
+            {"label": "Data Mentah Scraped", "value": f"{stats['total_raw']}", "sub": "Hasil scraping 3 portal"},
+            {"label": "Data Bersih Terkurasi", "value": f"{stats['total_clean']}", "sub": "Bebas duplikat & non-IT"},
+            {"label": "Domain Utama", "value": f"{len(DOMAIN_LABELS)} Kelas", "sub": "Stratified 70/15/15"},
+            {
+                "label": "Sumber Portal",
+                "value": "3 Portal",
+                "sub": ", ".join(f"{k} ({v})" for k, v in stats["source_counts"].items()),
+            },
+        ]
+    )
+
+    col_a, col_b = st.columns([1, 1.35], gap="large")
     with col_a:
-        st.subheader("Distribusi Lowongan per Domain")
-        dom_df = pd.DataFrame(
-            [
-                {"Domain": DOMAIN_DISPLAY[k], "Jumlah": v}
-                for k, v in stats["domain_counts"].items()
-            ]
-        ).sort_values("Jumlah", ascending=True)
-        fig_dom = px.bar(
-            dom_df,
-            x="Jumlah",
-            y="Domain",
-            orientation="h",
-            text="Jumlah",
-            height=340,
-            color_discrete_sequence=["#2563EB"],
-        )
-        fig_dom.update_layout(margin=dict(l=10, r=20, t=10, b=10))
-        st.plotly_chart(fig_dom, width="stretch")
+        with st.container(border=True):
+            st.markdown("##### Distribusi Lowongan per Domain")
+            dom_df = pd.DataFrame(
+                [{"Domain": DOMAIN_DISPLAY[k], "Jumlah": v} for k, v in stats["domain_counts"].items()]
+            ).sort_values("Jumlah", ascending=True)
+            fig_dom = px.bar(
+                dom_df,
+                x="Jumlah",
+                y="Domain",
+                orientation="h",
+                text="Jumlah",
+                height=370,
+                color_discrete_sequence=["#2563EB"],
+            )
+            fig_dom.update_traces(textposition="outside")
+            fig_dom.update_layout(
+                margin=dict(l=5, r=30, t=10, b=5),
+                xaxis=dict(gridcolor="#F1F5F9", title="Jumlah Lowongan"),
+                yaxis=dict(title=None),
+                plot_bgcolor="#FFFFFF",
+            )
+            st.plotly_chart(fig_dom, width="stretch")
 
     with col_b:
-        st.subheader("Top-15 Skill Paling Dicari per Bidang")
-        selected_domain = st.selectbox(
-            "Pilih Domain",
+        with st.container(border=True):
+            st.markdown("##### Top-15 Skill Paling Dicari per Bidang")
+            selected_domain = st.selectbox(
+                "Pilih Domain",
+                options=DOMAIN_LABELS,
+                format_func=lambda d: f"{DOMAIN_DISPLAY[d]} ({stats['domain_counts'].get(d, 0)} lowongan)",
+                label_visibility="collapsed",
+            )
+            sk_pct = stats["skill_demand_pct"].get(selected_domain, {})
+            sk_cnt = stats["skill_demand_counts"].get(selected_domain, {})
+            sk_df = pd.DataFrame(
+                [
+                    {"Skill": s, "Persentase (%)": pct, "Jumlah Lowongan": sk_cnt.get(s, 0)}
+                    for s, pct in list(sk_pct.items())[:15]
+                ]
+            ).sort_values("Persentase (%)", ascending=True)
+
+            fig_sk = px.bar(
+                sk_df,
+                x="Persentase (%)",
+                y="Skill",
+                orientation="h",
+                text="Persentase (%)",
+                hover_data=["Jumlah Lowongan"],
+                height=390,
+                color_discrete_sequence=["#0F172A"],
+            )
+            fig_sk.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
+            fig_sk.update_layout(
+                margin=dict(l=5, r=45, t=5, b=5),
+                xaxis=dict(gridcolor="#F1F5F9", range=[0, max(sk_df["Persentase (%)"].max() * 1.18, 20)]),
+                yaxis=dict(title=None),
+                plot_bgcolor="#FFFFFF",
+            )
+            st.plotly_chart(fig_sk, width="stretch")
+
+    st.markdown("#### Direktori 777 Lowongan Bersih")
+    with st.container(border=True):
+        f1, f2, f3 = st.columns([1.3, 1, 1.4])
+        dom_filter = f1.multiselect(
+            "Filter Domain",
             options=DOMAIN_LABELS,
-            format_func=lambda d: f"{DOMAIN_DISPLAY[d]} ({stats['domain_counts'].get(d, 0)} lowongan)",
+            default=DOMAIN_LABELS,
+            format_func=lambda d: DOMAIN_DISPLAY[d],
         )
-        sk_pct = stats["skill_demand_pct"].get(selected_domain, {})
-        sk_cnt = stats["skill_demand_counts"].get(selected_domain, {})
-        sk_df = pd.DataFrame(
-            [
-                {"Skill": s, "Persentase (%)": pct, "Jumlah Lowongan": sk_cnt.get(s, 0)}
-                for s, pct in list(sk_pct.items())[:15]
+        src_filter = f2.multiselect(
+            "Filter Portal",
+            options=sorted(df["source"].unique().tolist()),
+            default=sorted(df["source"].unique().tolist()),
+        )
+        kw_filter = f3.text_input("Cari Judul atau Skill (misal: laravel, sql, figma)")
+
+        view_df = df[df["label"].isin(dom_filter) & df["source"].isin(src_filter)].copy()
+        if kw_filter.strip():
+            q = kw_filter.strip().lower()
+            view_df = view_df[
+                view_df["title"].str.lower().str.contains(q, na=False)
+                | view_df["skills_detected"].fillna("").str.lower().str.contains(q, na=False)
             ]
-        ).sort_values("Persentase (%)", ascending=True)
 
-        fig_sk = px.bar(
-            sk_df,
-            x="Persentase (%)",
-            y="Skill",
-            orientation="h",
-            text="Persentase (%)",
-            hover_data=["Jumlah Lowongan"],
-            height=420,
-            color_discrete_sequence=["#0F172A"],
+        st.caption(f"Menampilkan {len(view_df)} dari {len(df)} lowongan.")
+        display_df = view_df[["title", "label", "source", "skills_detected", "url"]].rename(
+            columns={
+                "title": "Judul Lowongan",
+                "label": "Domain",
+                "source": "Portal",
+                "skills_detected": "Skill Terdeteksi",
+                "url": "Tautan",
+            }
         )
-        fig_sk.update_traces(texttemplate="%{text:.1f}%", textposition="outside")
-        fig_sk.update_layout(margin=dict(l=10, r=40, t=10, b=10))
-        st.plotly_chart(fig_sk, width="stretch")
-
-    st.divider()
-    st.subheader("Direktori 777 Lowongan Bersih")
-    f1, f2, f3 = st.columns([1.2, 1, 1.5])
-    dom_filter = f1.multiselect(
-        "Filter Domain",
-        options=DOMAIN_LABELS,
-        default=DOMAIN_LABELS,
-        format_func=lambda d: DOMAIN_DISPLAY[d],
-    )
-    src_filter = f2.multiselect(
-        "Filter Portal",
-        options=sorted(df["source"].unique().tolist()),
-        default=sorted(df["source"].unique().tolist()),
-    )
-    kw_filter = f3.text_input("Cari Judul atau Skill (misal: laravel, data, figma)")
-
-    view_df = df[df["label"].isin(dom_filter) & df["source"].isin(src_filter)].copy()
-    if kw_filter.strip():
-        q = kw_filter.strip().lower()
-        view_df = view_df[
-            view_df["title"].str.lower().str.contains(q, na=False)
-            | view_df["skills_detected"].fillna("").str.lower().str.contains(q, na=False)
-        ]
-
-    st.caption(f"Menampilkan {len(view_df)} dari {len(df)} lowongan.")
-    display_df = view_df[["title", "label", "source", "skills_detected", "url"]].rename(
-        columns={
-            "title": "Judul Lowongan",
-            "label": "Domain",
-            "source": "Portal",
-            "skills_detected": "Skill Terdeteksi",
-            "url": "Tautan",
-        }
-    )
-    st.dataframe(
-        display_df,
-        hide_index=True,
-        width="stretch",
-        height=380,
-        column_config={"Tautan": st.column_config.LinkColumn("Tautan", display_text="Buka")},
-    )
+        st.dataframe(
+            display_df,
+            hide_index=True,
+            width="stretch",
+            height=390,
+            column_config={"Tautan": st.column_config.LinkColumn("Tautan", display_text="Buka")},
+        )
 
 
 # ------------------------------------------------------------------------------
 # PAGE 4: MODEL EVALUATION, ARCHITECTURE & REFERENCES
 # ------------------------------------------------------------------------------
 def page_evaluation(models: CareerMapModels) -> None:
-    st.markdown('<div class="section-kicker">Evaluasi Ilmiah & Referensi</div>', unsafe_allow_html=True)
-    st.title("Evaluasi Model, Arsitektur & Paper Acuan")
     stats = models.market_stats
 
-    st.subheader("1. Perbandingan Benchmark Model (Unseen Test Set — 117 Lowongan)")
+    render_hero(
+        kicker="Validasi Ilmiah · Benchmark & Arsitektur",
+        title="Evaluasi Model, Arsitektur & Paper Acuan",
+        desc=(
+            "Perbandingan adil 4 pendekatan model pada Unseen Test Set (117 lowongan, input deskripsi saja "
+            "tanpa title leakage), arsitektur 4-lapis CareerMap Agent, serta daftar paper rujukan resmi."
+        ),
+    )
+
     bench_df = pd.DataFrame(stats["benchmarks"])
     bench_df["Test Accuracy (%)"] = (bench_df["test_accuracy"] * 100).round(2)
     bench_df["Test Macro F1 (%)"] = (bench_df["test_macro_f1"] * 100).round(2)
     bench_df["Val Accuracy (%)"] = (bench_df["val_accuracy"] * 100).round(2)
-    bench_df["Status Produksi"] = bench_df["deployed"].map(lambda x: "Aktif di Streamlit" if x else "Eksperimen Notebook")
+    bench_df["Status Produksi"] = bench_df["deployed"].map(lambda x: "Aktif di App" if x else "Eksperimen Notebook")
 
-    st.dataframe(
-        bench_df[["model", "type", "Val Accuracy (%)", "Test Accuracy (%)", "Test Macro F1 (%)", "Status Produksi"]].rename(
-            columns={"model": "Model", "type": "Pendekatan"}
-        ),
-        hide_index=True,
-        width="stretch",
+    best_row = bench_df.sort_values("test_accuracy", ascending=False).iloc[0]
+    render_kpis(
+        [
+            {"label": "Model Terbaik (Test)", "value": f"{best_row['Test Accuracy (%)']:.2f}%", "sub": best_row["model"]},
+            {"label": "Macro F1 Terbaik", "value": f"{best_row['Test Macro F1 (%)']:.2f}%", "sub": "Seimbang lintas 4 kelas"},
+            {"label": "Baseline ML (SVM)", "value": "95.73%", "sub": "TF-IDF + LinearSVC"},
+            {"label": "Ukuran Test Set", "value": f"{stats['split']['test']} Data", "sub": "Unseen · Stratified"},
+        ]
     )
 
-    fig_bench = px.bar(
-        bench_df.melt(
-            id_vars="model",
-            value_vars=["Test Accuracy (%)", "Test Macro F1 (%)"],
-            var_name="Metrik",
-            value_name="Skor (%)",
-        ),
-        x="model",
-        y="Skor (%)",
-        color="Metrik",
-        barmode="group",
-        text="Skor (%)",
-        height=360,
-        color_discrete_sequence=["#2563EB", "#64748B"],
-    )
-    fig_bench.update_traces(texttemplate="%{text:.2f}%", textposition="outside")
-    fig_bench.update_layout(yaxis_range=[0, 108], xaxis_title="", margin=dict(l=10, r=10, t=20, b=10))
-    st.plotly_chart(fig_bench, width="stretch")
+    st.markdown("#### 1. Perbandingan Benchmark 4 Model (Unseen Test Set)")
+    with st.container(border=True):
+        st.dataframe(
+            bench_df[["model", "type", "Val Accuracy (%)", "Test Accuracy (%)", "Test Macro F1 (%)", "Status Produksi"]].rename(
+                columns={"model": "Model", "type": "Pendekatan"}
+            ),
+            hide_index=True,
+            width="stretch",
+        )
+        fig_bench = px.bar(
+            bench_df.melt(
+                id_vars="model",
+                value_vars=["Test Accuracy (%)", "Test Macro F1 (%)"],
+                var_name="Metrik",
+                value_name="Skor (%)",
+            ),
+            x="model",
+            y="Skor (%)",
+            color="Metrik",
+            barmode="group",
+            text="Skor (%)",
+            height=340,
+            color_discrete_sequence=["#2563EB", "#94A3B8"],
+        )
+        fig_bench.update_traces(texttemplate="%{text:.2f}%", textposition="outside")
+        fig_bench.update_layout(
+            yaxis=dict(range=[0, 108], gridcolor="#F1F5F9"),
+            xaxis=dict(title=None),
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title=None),
+            margin=dict(l=5, r=10, t=20, b=5),
+            plot_bgcolor="#FFFFFF",
+        )
+        st.plotly_chart(fig_bench, width="stretch")
 
-    st.divider()
-
-    st.subheader("2. Confusion Matrix pada Unseen Test Set")
+    st.markdown("#### 2. Confusion Matrix pada Unseen Test Set")
     cm_data = stats["confusion_matrices"]
     labels_disp = [DOMAIN_DISPLAY[l] for l in cm_data["labels"]]
-    cm_c1, cm_c2 = st.columns(2, gap="large")
+    cm_c1, cm_c2 = st.columns(2, gap="medium")
 
     for col, title, matrix in [
-        (cm_c1, "TF-IDF + LinearSVC (Test Set)", cm_data["tfidf_svm_test"]),
-        (cm_c2, f"Pre-trained Indo-E5 ({INDOBERT_ENCODER_ID})", cm_data["indobert_test"]),
+        (cm_c1, "TF-IDF + LinearSVC (Test Acc: 95.73%)", cm_data["tfidf_svm_test"]),
+        (cm_c2, "Pre-trained Indo-E5 + LogReg (Test Acc: 97.44%)", cm_data["indobert_test"]),
     ]:
         with col:
-            fig_cm = go.Figure(
-                data=go.Heatmap(
-                    z=matrix,
-                    x=labels_disp,
-                    y=labels_disp,
-                    text=matrix,
-                    texttemplate="%{text}",
-                    colorscale="Blues",
-                    showscale=False,
+            with st.container(border=True):
+                fig_cm = go.Figure(
+                    data=go.Heatmap(
+                        z=matrix,
+                        x=labels_disp,
+                        y=labels_disp,
+                        text=matrix,
+                        texttemplate="%{text}",
+                        colorscale="Blues",
+                        showscale=False,
+                    )
                 )
-            )
-            fig_cm.update_layout(
-                title=title,
-                xaxis_title="Prediksi",
-                yaxis_title="Label Aktual",
-                yaxis=dict(autorange="reversed"),
-                height=340,
-                margin=dict(l=10, r=10, t=40, b=10),
-            )
-            st.plotly_chart(fig_cm, width="stretch")
+                fig_cm.update_layout(
+                    title=dict(text=title, font=dict(size=14)),
+                    xaxis_title="Prediksi Model",
+                    yaxis_title="Label Aktual",
+                    yaxis=dict(autorange="reversed"),
+                    height=330,
+                    margin=dict(l=10, r=10, t=40, b=10),
+                )
+                st.plotly_chart(fig_cm, width="stretch")
 
     st.info(
-        "**Catatan Error Analysis (dari Eksperimen Notebook UAS):** Kesalahan klasifikasi paling sering terjadi pada "
-        "batas semantik antara posisi *AI Engineer* (`data_ai`) dan `software_dev`, karena lowongan AI Engineer di industri "
-        "juga mensyaratkan pembangunan REST API, deployment model, dan pemrograman Python produksi."
+        "**Temuan Error Analysis:** Kesalahan klasifikasi paling sering terjadi pada batas semantik antara "
+        "*AI Engineer* (`data_ai`) dan `software_dev`, karena lowongan AI Engineering juga mensyaratkan "
+        "pembangunan REST API, deployment container, dan rekayasa Python produksi."
     )
 
-    st.divider()
-
-    st.subheader("3. Arsitektur CareerMap AI Agent & Sumber Pre-trained Model")
+    st.markdown("#### 3. Arsitektur 4-Lapis CareerMap AI Agent")
     st.markdown(
         f"""
-        ```
-        [Input User: Profil / CV PDF / Lowongan / Chat]
-                             |
-                             v
-          +--------------------------------------------------+
-          |  1. PERCEPTION                                   |
-          |     - WordPiece Tokenizer: {INDOBERT_TOKENIZER_ID}
-          |     - Dual Classifier: TF-IDF+LinearSVC & IndoBERT
-          +--------------------------------------------------+
-                             |
-                             v
-          +--------------------------------------------------+
-          |  2. REASONING                                    |
-          |     - Overlap-Masked Skill Extractor (80+ skill) |
-          |     - Skill Gap vs Demand 777 Lowongan Indonesia |
-          +--------------------------------------------------+
-                             |
-                             v
-          +--------------------------------------------------+
-          |  3. RETRIEVAL                                    |
-          |     - Pre-trained Encoder: {INDOBERT_ENCODER_ID}
-          |     - Hybrid Semantic + Lexical Cosine Search    |
-          +--------------------------------------------------+
-                             |
-                             v
-          +--------------------------------------------------+
-          |  4. ACTION                                       |
-          |     - Roadmap Belajar 4 Minggu Berbasis Prioritas|
-          |     - Cover Letter Resmi & Interview Coaching    |
-          +--------------------------------------------------+
-        ```
-        """
+        <div class="arch-grid">
+            <div class="arch-card">
+                <div class="arch-num">Tahap 1 · Perception</div>
+                <div class="arch-title">Tokenizer & Dual Classifier</div>
+                <ul class="arch-list">
+                    <li>WordPiece Tokenizer (<code>{esc(INDOBERT_TOKENIZER_ID)}</code>)</li>
+                    <li>Pre-trained Indo-E5 (97.44%)</li>
+                    <li>TF-IDF + LinearSVC (95.73%)</li>
+                </ul>
+            </div>
+            <div class="arch-card">
+                <div class="arch-num">Tahap 2 · Reasoning</div>
+                <div class="arch-title">Skill Gap & Benchmark</div>
+                <ul class="arch-list">
+                    <li>Overlap-masked regex (80+ skill)</li>
+                    <li>Ekstraksi CV PDF & teks lowongan</li>
+                    <li>Prioritas gap berbasis demand 777 lowongan</li>
+                </ul>
+            </div>
+            <div class="arch-card">
+                <div class="arch-num">Tahap 3 · Retrieval</div>
+                <div class="arch-title">Semantic Job Search</div>
+                <ul class="arch-list">
+                    <li>Encoder <code>{esc(INDOBERT_ENCODER_ID)}</code></li>
+                    <li>75% Indo-E5 Cosine + 25% TF-IDF</li>
+                    <li>Top-5 lowongan asli + URL portal</li>
+                </ul>
+            </div>
+            <div class="arch-card">
+                <div class="arch-num">Tahap 4 · Action</div>
+                <div class="arch-title">Career Advisory Output</div>
+                <ul class="arch-list">
+                    <li>Roadmap belajar adaptif 4 minggu</li>
+                    <li>Draf Cover Letter siap unduh (.txt)</li>
+                    <li>Interview Q&A & Multi-Turn Chat</li>
+                </ul>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
-    st.subheader("4. Daftar Paper Ilmiah Acuan (Tersedia di Folder `paper/`)")
+    st.markdown("#### 4. Daftar Paper Ilmiah Acuan (Folder `paper/`)")
     papers_df = pd.DataFrame(
         [
             {
                 "No": 1,
                 "Judul Paper": "IndoNLU: Benchmark and Resources for Evaluating Indonesian Natural Language Understanding",
                 "Penulis & Tahun": "Wilie et al. (AACL-IJCNLP 2020)",
-                "Peran di Sistem": "Rujukan primer model IndoBERT Base & IndoBERT Lite serta WordPiece Indonesia",
+                "Peran di Sistem": "Rujukan primer IndoBERT & algoritma tokenisasi WordPiece bahasa Indonesia",
                 "ArXiv": "https://arxiv.org/abs/2009.05387",
             },
             {
@@ -791,7 +1365,7 @@ def page_evaluation(models: CareerMapModels) -> None:
                 "No": 4,
                 "Judul Paper": "IndoLEM and IndoBERT: A Benchmark Dataset and Pre-trained Language Model for Indonesian NLP",
                 "Penulis & Tahun": "Koto et al. (COLING 2020)",
-                "Peran di Sistem": "Evaluasi morfologi & afiksasi bahasa Indonesia pada model BERT",
+                "Peran di Sistem": "Evaluasi morfologi & afiksasi bahasa Indonesia pada representasi BERT",
                 "ArXiv": "https://arxiv.org/abs/2011.00677",
             },
         ]
@@ -812,11 +1386,21 @@ def main() -> None:
     models, agent = load_engine()
 
     with st.sidebar:
-        st.markdown("### CareerMap AI Agent")
-        st.caption("Asesmen CPMK0503 (UAS) — NLP Semester 7")
-        st.markdown("**Daffa Najmudin Hanif**  \nNIM: 1237050114 · Kelas A")
-        st.divider()
+        st.markdown(
+            """
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-title">CareerMap AI Agent</div>
+                <div class="sidebar-brand-sub">Asesmen CPMK0503 (UAS) · NLP Semester 7</div>
+                <div class="sidebar-id">
+                    <strong>Daffa Najmudin Hanif</strong><br/>
+                    NIM 1237050114 &middot; Kelas A
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
+        st.caption("NAVIGASI")
         page = st.radio(
             "Navigasi Aplikasi",
             options=[
@@ -828,14 +1412,19 @@ def main() -> None:
             label_visibility="collapsed",
         )
 
-        st.divider()
-        st.markdown("**Spesifikasi Runtime**")
-        st.caption(
-            f"- Tokenizer: `{INDOBERT_TOKENIZER_ID}`\n"
-            f"- Semantic Encoder: `{INDOBERT_ENCODER_ID}`\n"
-            f"- Dual Classifier: `Indo-E5 (97.44%) + SVM (95.73%)`\n"
-            f"- Korpus: `{models.market_stats['total_clean']} lowongan bersih`\n"
-            f"- Mode: `100% Hugging Face (Tanpa API Key)`"
+        st.markdown("<div style='height:0.65rem'></div>", unsafe_allow_html=True)
+        st.caption("SPESIFIKASI RUNTIME")
+        st.markdown(
+            f"""
+            <div class="sidebar-spec">
+                <strong>Tokenizer:</strong><br/><code>{esc(INDOBERT_TOKENIZER_ID)}</code><br/>
+                <strong>Encoder:</strong><br/><code>{esc(INDOBERT_ENCODER_ID)}</code><br/>
+                <strong>Dual Classifier:</strong><br/>Indo-E5 (97.44%) + SVM (95.73%)<br/>
+                <strong>Korpus:</strong> {models.market_stats['total_clean']} lowongan bersih<br/>
+                <strong>Mode:</strong> 100% Hugging Face (Tanpa API Key)
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
 
     if page == "CareerMap Agent":
