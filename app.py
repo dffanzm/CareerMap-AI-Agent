@@ -27,10 +27,21 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+
+def render_html(markup: str) -> None:
+    """Render HTML safely as a single line so Streamlit's Markdown parser never turns indented HTML into code blocks."""
+    minified = " ".join(line.strip() for line in markup.splitlines() if line.strip())
+    st.markdown(minified, unsafe_allow_html=True)
+
+
+def esc(text: object) -> str:
+    return html_lib.escape(str(text))
+
+
 # ------------------------------------------------------------------------------
-# DESIGN SYSTEM & CUSTOM CSS (Clean, editorial SaaS aesthetic — no emoji clutter)
+# DESIGN SYSTEM & CUSTOM CSS
 # ------------------------------------------------------------------------------
-st.markdown(
+render_html(
     """
     <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
@@ -42,42 +53,40 @@ st.markdown(
     .block-container {
         padding-top: 1.5rem;
         padding-bottom: 3rem;
-        max-width: 1220px;
+        max-width: 1180px;
     }
 
-    /* Hide default Streamlit deploy bar clutter while keeping sidebar toggle */
     #MainMenu { visibility: hidden; }
     footer { visibility: hidden; }
 
-    /* Sidebar polish */
+    /* Sidebar */
     [data-testid="stSidebar"] {
         background-color: #F8FAFC;
         border-right: 1px solid #E2E8F0;
     }
-    .sidebar-brand {
+    .sidebar-card {
         background: #FFFFFF;
         border: 1px solid #E2E8F0;
         border-radius: 12px;
         padding: 1rem 1.05rem;
-        margin-bottom: 1rem;
+        margin-bottom: 0.9rem;
     }
-    .sidebar-brand-title {
+    .sidebar-title {
         font-size: 1.08rem;
         font-weight: 700;
         color: #0F172A;
         letter-spacing: -0.02em;
-        margin: 0;
     }
-    .sidebar-brand-sub {
+    .sidebar-sub {
         font-size: 0.78rem;
         color: #64748B;
         margin-top: 0.15rem;
     }
     .sidebar-id {
-        margin-top: 0.7rem;
+        margin-top: 0.65rem;
         padding-top: 0.65rem;
         border-top: 1px solid #F1F5F9;
-        font-size: 0.8rem;
+        font-size: 0.82rem;
         color: #334155;
         line-height: 1.45;
     }
@@ -85,31 +94,32 @@ st.markdown(
         background: #FFFFFF;
         border: 1px solid #E2E8F0;
         border-radius: 10px;
-        padding: 0.8rem 0.9rem;
+        padding: 0.85rem 0.95rem;
         font-size: 0.78rem;
         color: #475569;
-        line-height: 1.6;
+        line-height: 1.65;
     }
     .sidebar-spec code {
         font-family: 'JetBrains Mono', monospace;
-        font-size: 0.72rem;
+        font-size: 0.71rem;
         background: #F1F5F9;
-        color: #1E293B;
-        padding: 0.1rem 0.35rem;
+        color: #0F172A;
+        padding: 0.12rem 0.35rem;
         border-radius: 4px;
+        word-break: break-all;
     }
 
-    /* Page Hero Header */
+    /* Page Hero */
     .page-hero {
         background: linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%);
         border: 1px solid #DBEAFE;
         border-radius: 14px;
         padding: 1.35rem 1.6rem;
-        margin-bottom: 1.35rem;
+        margin-bottom: 1.25rem;
     }
     .hero-kicker {
         font-size: 0.73rem;
-        font-weight: 600;
+        font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.08em;
         color: #2563EB;
@@ -121,14 +131,14 @@ st.markdown(
         color: #0F172A;
         letter-spacing: -0.025em;
         margin: 0 0 0.35rem 0;
-        line-height: 1.2;
+        line-height: 1.25;
     }
     .hero-desc {
         font-size: 0.92rem;
         color: #475569;
         margin: 0;
         max-width: 820px;
-        line-height: 1.5;
+        line-height: 1.55;
     }
     .hero-badges {
         margin-top: 0.85rem;
@@ -151,12 +161,45 @@ st.markdown(
         color: #FFFFFF;
     }
 
-    /* Custom KPI Cards */
+    /* Guide Banner */
+    .guide-bar {
+        background: #F8FAFC;
+        border: 1px solid #E2E8F0;
+        border-radius: 10px;
+        padding: 0.75rem 1rem;
+        margin-bottom: 1rem;
+        font-size: 0.84rem;
+        color: #334155;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.2rem;
+        align-items: center;
+    }
+    .guide-step {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+    .guide-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        background: #2563EB;
+        color: #FFFFFF;
+        font-size: 0.74rem;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+
+    /* KPI Grid */
     .kpi-grid {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 0.85rem;
-        margin: 0.5rem 0 1.2rem 0;
+        margin: 0.4rem 0 1.15rem 0;
     }
     @media (max-width: 900px) {
         .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -165,59 +208,59 @@ st.markdown(
         background: #FFFFFF;
         border: 1px solid #E2E8F0;
         border-radius: 12px;
-        padding: 0.95rem 1.1rem;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+        padding: 1rem 1.1rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
     .kpi-label {
-        font-size: 0.75rem;
+        font-size: 0.73rem;
         font-weight: 600;
         text-transform: uppercase;
-        letter-spacing: 0.04em;
+        letter-spacing: 0.05em;
         color: #64748B;
         margin-bottom: 0.35rem;
     }
     .kpi-value {
-        font-size: 1.4rem;
+        font-size: 1.35rem;
         font-weight: 700;
         color: #0F172A;
         letter-spacing: -0.02em;
-        line-height: 1.2;
+        line-height: 1.25;
     }
     .kpi-sub {
         font-size: 0.78rem;
         color: #64748B;
-        margin-top: 0.3rem;
+        margin-top: 0.35rem;
+        line-height: 1.35;
     }
     .progress-track {
         width: 100%;
-        height: 6px;
+        height: 7px;
         background: #E2E8F0;
         border-radius: 999px;
         overflow: hidden;
-        margin-top: 0.45rem;
+        margin-top: 0.5rem;
     }
     .progress-fill {
         height: 100%;
         border-radius: 999px;
-        background: #2563EB;
     }
 
-    /* Horizontal Agent Stepper */
-    .stepper-row {
+    /* Agent Execution Stepper */
+    .stepper-grid {
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 0.55rem;
-        margin: 0.4rem 0 1rem 0;
+        gap: 0.6rem;
+        margin: 0.35rem 0 0.75rem 0;
     }
-    @media (max-width: 960px) {
-        .stepper-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 1024px) {
+        .stepper-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    .step-pill {
+    .step-card {
         background: #F8FAFC;
         border: 1px solid #E2E8F0;
         border-top: 3px solid #2563EB;
-        border-radius: 8px;
-        padding: 0.6rem 0.75rem;
+        border-radius: 9px;
+        padding: 0.7rem 0.8rem;
     }
     .step-phase {
         font-size: 0.68rem;
@@ -226,24 +269,30 @@ st.markdown(
         letter-spacing: 0.06em;
         color: #2563EB;
     }
-    .step-title {
-        font-size: 0.8rem;
+    .step-name {
+        font-size: 0.82rem;
         font-weight: 600;
         color: #0F172A;
-        margin-top: 0.15rem;
-    }
-    .step-desc {
-        font-size: 0.74rem;
-        color: #64748B;
         margin-top: 0.2rem;
-        line-height: 1.35;
+        line-height: 1.3;
+    }
+    .step-summary {
+        font-size: 0.75rem;
+        color: #475569;
+        margin-top: 0.25rem;
+        line-height: 1.4;
     }
 
-    /* Chips */
+    /* Skill & Token Chips */
+    .chip-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.38rem;
+        margin-top: 0.35rem;
+    }
     .skill-chip {
         display: inline-block;
         padding: 0.24rem 0.65rem;
-        margin: 0.18rem 0.24rem 0.18rem 0;
         border-radius: 999px;
         font-size: 0.8rem;
         font-weight: 500;
@@ -256,7 +305,7 @@ st.markdown(
     .chip-subword { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
     .chip-token { background: #F8FAFC; color: #0F172A; border: 1px solid #CBD5E1; font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
 
-    /* Job Cards */
+    /* Job Recommendation Cards */
     .job-card {
         border: 1px solid #E2E8F0;
         border-radius: 12px;
@@ -265,7 +314,7 @@ st.markdown(
         background: #FFFFFF;
         box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     }
-    .job-card-header {
+    .job-header {
         display: flex;
         justify-content: space-between;
         align-items: flex-start;
@@ -286,25 +335,31 @@ st.markdown(
         color: #1D4ED8;
         border: 1px solid #BFDBFE;
         font-weight: 700;
-        font-size: 0.85rem;
+        font-size: 0.84rem;
         padding: 0.25rem 0.65rem;
         border-radius: 8px;
         white-space: nowrap;
     }
+    .job-preview {
+        margin: 0.6rem 0 0.55rem 0;
+        font-size: 0.88rem;
+        color: #334155;
+        line-height: 1.5;
+    }
     .job-link {
         display: inline-block;
-        margin-top: 0.55rem;
+        margin-top: 0.6rem;
         font-size: 0.82rem;
         font-weight: 600;
         color: #2563EB !important;
         text-decoration: none;
-        padding: 0.28rem 0.72rem;
+        padding: 0.3rem 0.75rem;
         border: 1px solid #BFDBFE;
         border-radius: 7px;
         background: #F8FAFC;
     }
 
-    /* Roadmap & Interview Cards */
+    /* Roadmap & Q&A Cards */
     .roadmap-card {
         background: #FFFFFF;
         border: 1px solid #E2E8F0;
@@ -314,7 +369,7 @@ st.markdown(
         margin-bottom: 0.75rem;
     }
     .roadmap-week {
-        font-size: 0.75rem;
+        font-size: 0.74rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.05em;
@@ -329,7 +384,7 @@ st.markdown(
     .roadmap-body {
         font-size: 0.85rem;
         color: #334155;
-        line-height: 1.5;
+        line-height: 1.55;
     }
 
     .qa-card {
@@ -358,15 +413,15 @@ st.markdown(
     .qa-tip {
         font-size: 0.84rem;
         color: #475569;
-        line-height: 1.45;
+        line-height: 1.5;
     }
 
-    /* Visual Architecture Diagram */
+    /* Architecture 4-Column Grid */
     .arch-grid {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 0.85rem;
-        margin: 0.8rem 0 1.4rem 0;
+        margin: 0.7rem 0 1.35rem 0;
     }
     @media (max-width: 960px) {
         .arch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -386,7 +441,7 @@ st.markdown(
         letter-spacing: 0.06em;
     }
     .arch-title {
-        font-size: 0.98rem;
+        font-size: 0.96rem;
         font-weight: 700;
         color: #0F172A;
         margin: 0.2rem 0 0.5rem 0;
@@ -396,12 +451,20 @@ st.markdown(
         color: #475569;
         margin: 0;
         padding-left: 1.05rem;
-        line-height: 1.5;
+        line-height: 1.55;
+    }
+    .arch-list code {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.72rem;
+        background: #F1F5F9;
+        color: #0F172A;
+        padding: 0.1rem 0.3rem;
+        border-radius: 4px;
+        word-break: break-all;
     }
 
-    /* Tabs visual polish */
     .stTabs [data-baseweb="tab-list"] {
-        gap: 0.4rem;
+        gap: 0.45rem;
         border-bottom: 1px solid #E2E8F0;
     }
     .stTabs [data-baseweb="tab"] {
@@ -410,8 +473,7 @@ st.markdown(
         font-size: 0.9rem;
     }
     </style>
-    """,
-    unsafe_allow_html=True,
+    """
 )
 
 
@@ -423,10 +485,6 @@ def load_engine():
     return models, agent
 
 
-def esc(text: object) -> str:
-    return html_lib.escape(str(text))
-
-
 def render_hero(kicker: str, title: str, desc: str, badges: list[tuple[str, bool]] | None = None) -> None:
     badge_html = ""
     if badges:
@@ -436,7 +494,7 @@ def render_hero(kicker: str, title: str, desc: str, badges: list[tuple[str, bool
         )
         badge_html = f'<div class="hero-badges">{pills}</div>'
 
-    st.markdown(
+    render_html(
         f"""
         <div class="page-hero">
             <div class="hero-kicker">{esc(kicker)}</div>
@@ -444,8 +502,7 @@ def render_hero(kicker: str, title: str, desc: str, badges: list[tuple[str, bool
             <p class="hero-desc">{esc(desc)}</p>
             {badge_html}
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
@@ -454,33 +511,30 @@ def render_kpis(items: list[dict]) -> None:
     for item in items:
         progress_html = ""
         if "progress" in item:
-            pct = max(0, min(100, float(item["progress"])))
+            pct = max(0.0, min(100.0, float(item["progress"])))
             color = "#16A34A" if pct >= 70 else ("#2563EB" if pct >= 40 else "#DC2626")
             progress_html = (
                 f'<div class="progress-track">'
-                f'<div class="progress-fill" style="width:{pct}%; background:{color};"></div>'
+                f'<div class="progress-fill" style="width:{pct}%;background:{color};"></div>'
                 f"</div>"
             )
         sub_html = f'<div class="kpi-sub">{esc(item["sub"])}</div>' if item.get("sub") else ""
         cards.append(
-            f"""
-            <div class="kpi-card">
-                <div class="kpi-label">{esc(item["label"])}</div>
-                <div class="kpi-value">{esc(item["value"])}</div>
-                {progress_html}
-                {sub_html}
-            </div>
-            """
+            f'<div class="kpi-card">'
+            f'<div class="kpi-label">{esc(item["label"])}</div>'
+            f'<div class="kpi-value">{esc(item["value"])}</div>'
+            f"{progress_html}{sub_html}"
+            f"</div>"
         )
-    st.markdown(f'<div class="kpi-grid">{"".join(cards)}</div>', unsafe_allow_html=True)
+    render_html(f'<div class="kpi-grid">{"".join(cards)}</div>')
 
 
 def render_chips(items: list[str], css_class: str, empty_text: str = "-") -> None:
     if not items:
         st.caption(empty_text)
         return
-    html_str = "".join(f'<span class="skill-chip {css_class}">{esc(item)}</span>' for item in items)
-    st.markdown(html_str, unsafe_allow_html=True)
+    pills = "".join(f'<span class="skill-chip {css_class}">{esc(item)}</span>' for item in items)
+    render_html(f'<div class="chip-wrap">{pills}</div>')
 
 
 def init_session_state() -> None:
@@ -552,7 +606,7 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
         kicker="Autonomous NLP Agent · UAS CPMK0503",
         title="CareerMap AI Agent",
         desc=(
-            "Asisten navigasi karier teknologi Indonesia berbasis Pre-trained Transformer Hugging Face "
+            "Asisten analisis kesiapan karier teknologi Indonesia berbasis Pre-trained Transformer Hugging Face "
             "(IndoBERT WordPiece & Indo-E5 Semantic Encoder) yang terhubung ke 777 lowongan riil."
         ),
         badges=[
@@ -567,8 +621,18 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
 
     # --- SUB-TAB A: ANALYZER ---
     with tab_analyzer:
+        render_html(
+            """
+            <div class="guide-bar">
+                <span class="guide-step"><span class="guide-num">1</span> Isi profil/skill atau unggah CV PDF</span>
+                <span class="guide-step"><span class="guide-num">2</span> Tempel lowongan target (atau pilih simulasi cepat)</span>
+                <span class="guide-step"><span class="guide-num">3</span> Klik <strong>Jalankan Analisis Agent</strong> untuk melihat hasil</span>
+            </div>
+            """
+        )
+
         with st.container(border=True):
-            st.caption("Simulasi Cepat — pilih skenario profil untuk langsung mengisi form:")
+            st.caption("Simulasi Cepat — klik salah satu bidang untuk langsung mengisi contoh profil dan lowongan:")
             preset_cols = st.columns(len(PRESETS))
             for col, (label, vals) in zip(preset_cols, PRESETS.items()):
                 if col.button(label, width="stretch"):
@@ -620,7 +684,7 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
         act_left, act_right = st.columns([2.2, 1], vertical_alignment="center")
         with act_left:
             filter_domain = st.checkbox(
-                "Batasi rekomendasi lowongan pada domain terprediksi",
+                "Fokuskan rekomendasi lowongan pada domain terprediksi",
                 value=True,
             )
         with act_right:
@@ -642,9 +706,10 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
         res = st.session_state.get("last_analysis")
         if res is not None:
             st.markdown("---")
+            st.markdown("#### Ringkasan Hasil Analisis CareerMap Agent")
             gap = res["gap"]
             clf = res["classification"]
-            agree_txt = "SVM & Indo-E5 sepakat" if clf["models_agree"] else "Ensemble dual-model"
+            agree_txt = "SVM & Indo-E5 sepakat" if clf["models_agree"] else "Keputusan ensemble dual-model"
 
             render_kpis(
                 [
@@ -668,7 +733,7 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
                         "label": "Lowongan Riil Cocok",
                         "value": f"{len(res['recommended_jobs'])} Posisi",
                         "sub": (
-                            f"Match tertinggi {res['recommended_jobs'][0]['similarity_pct']}%"
+                            f"Kecocokan tertinggi {res['recommended_jobs'][0]['similarity_pct']}%"
                             if res["recommended_jobs"]
                             else "Tidak ditemukan"
                         ),
@@ -676,26 +741,24 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
                 ]
             )
 
-            # Visual 5-Step Autonomous Agent Execution Stepper
-            st.caption("Alur Eksekusi Autonomous Agent (Perception -> Reasoning -> Retrieval -> Action)")
-            step_cards = "".join(
-                f"""
-                <div class="step-pill">
-                    <div class="step-phase">{step.step_no}. {esc(step.phase)}</div>
-                    <div class="step-title">{esc(step.tool_name.split('(')[0].strip())}</div>
-                    <div class="step-desc">{esc(step.summary)}</div>
-                </div>
-                """
-                for step in res["trace"]
-            )
-            st.markdown(f'<div class="stepper-row">{step_cards}</div>', unsafe_allow_html=True)
+            # Clean collapsible 5-step Agent Execution Trace so main results stay uncluttered
+            with st.expander("Lihat Alur Eksekusi Otonom Agent (5 Langkah: Perception -> Reasoning -> Retrieval -> Action)", expanded=True):
+                step_cards = "".join(
+                    f'<div class="step-card">'
+                    f'<div class="step-phase">{step.step_no}. {esc(step.phase)}</div>'
+                    f'<div class="step-name">{esc(step.tool_name.split("(")[0].strip())}</div>'
+                    f'<div class="step-summary">{esc(step.summary)}</div>'
+                    f"</div>"
+                    for step in res["trace"]
+                )
+                render_html(f'<div class="stepper-grid">{step_cards}</div>')
 
             out_t1, out_t2, out_t3, out_t4 = st.tabs(
                 [
-                    "Skill Gap & Benchmark",
-                    "Rekomendasi Lowongan Riil",
-                    "Roadmap 4 Minggu & Cover Letter",
-                    "Persiapan Interview",
+                    "1. Skill Gap & Benchmark",
+                    "2. Rekomendasi Lowongan Riil",
+                    "3. Roadmap 4 Minggu & Cover Letter",
+                    "4. Persiapan Interview",
                 ]
             )
 
@@ -704,11 +767,11 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
                 c_left, c_right = st.columns([1.15, 1], gap="large")
                 with c_left:
                     with st.container(border=True):
-                        st.markdown("**Skill Terpenuhi (Match)**")
+                        st.markdown("**Skill Sudah Terpenuhi (Match)**")
                         render_chips(gap["matched_skills"], "chip-match", "Belum ada skill yang cocok.")
 
-                        st.markdown("<div style='height:0.65rem'></div>", unsafe_allow_html=True)
-                        st.markdown("**Skill Belum Terpenuhi (Diurutkan Berdasarkan Demand Pasar)**")
+                        st.markdown("---")
+                        st.markdown("**Skill Belum Terpenuhi (Prioritas Gap Berdasarkan Pasar)**")
                         gap_labels = [
                             f"{m['skill']} ({m['market_pct']}% pasar)" if m["market_pct"] > 0 else m["skill"]
                             for m in gap["missing_details"]
@@ -716,7 +779,7 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
                         render_chips(gap_labels, "chip-gap", "Seluruh kualifikasi inti telah terpenuhi.")
 
                         if gap["extra_strengths"]:
-                            st.markdown("<div style='height:0.65rem'></div>", unsafe_allow_html=True)
+                            st.markdown("---")
                             st.markdown("**Keterampilan Tambahan Kandidat**")
                             render_chips(gap["extra_strengths"], "chip-neutral")
 
@@ -728,7 +791,7 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
 
                 with c_right:
                     with st.container(border=True):
-                        st.markdown("**Distribusi Probabilitas 4 Domain (Dual Model)**")
+                        st.markdown("**Perbandingan Probabilitas 4 Domain**")
                         prob_rows = []
                         for d in DOMAIN_LABELS:
                             prob_rows.append(
@@ -762,37 +825,34 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
             # Result Tab 2: Real Job Recommendations
             with out_t2:
                 st.caption(
-                    f"Menampilkan Top-{len(res['recommended_jobs'])} lowongan riil dari 777 data terkurasi "
+                    f"Top-{len(res['recommended_jobs'])} lowongan riil dari 777 data terkurasi "
                     "(Glints, Loker.id, Kalibrr) menggunakan Hybrid Pre-trained Indo-E5 Semantic + TF-IDF Cosine Similarity."
                 )
                 for idx, job in enumerate(res["recommended_jobs"], 1):
                     skills_html = "".join(
                         f'<span class="skill-chip chip-neutral">{esc(s)}</span>' for s in job["skills"][:8]
                     )
-                    st.markdown(
+                    render_html(
                         f"""
                         <div class="job-card">
-                            <div class="job-card-header">
+                            <div class="job-header">
                                 <div>
                                     <div class="job-title">{idx}. {esc(job['title'])}</div>
                                     <div class="job-meta">
                                         Domain: <strong>{esc(job['domain_display'])}</strong> &middot;
                                         Portal: {esc(job['source'])} &middot;
-                                        Semantic {job['semantic_pct']}% &middot; Lexical {job['lexical_pct']}%
+                                        Indo-E5 Semantic {job['semantic_pct']}% &middot; Lexical {job['lexical_pct']}%
                                     </div>
                                 </div>
                                 <div class="match-badge">{job['similarity_pct']}% Match</div>
                             </div>
-                            <p style="margin:0.65rem 0 0.5rem 0; font-size:0.88rem; color:#334155; line-height:1.5;">
-                                {esc(job['description_preview'])}
-                            </p>
-                            <div>{skills_html}</div>
+                            <p class="job-preview">{esc(job['description_preview'])}</p>
+                            <div class="chip-wrap">{skills_html}</div>
                             <a href="{esc(job['url'])}" target="_blank" class="job-link">
                                 Buka Tautan Lowongan Asli &rarr;
                             </a>
                         </div>
-                        """,
-                        unsafe_allow_html=True,
+                        """
                     )
 
             # Result Tab 3: Roadmap & Cover Letter
@@ -801,7 +861,7 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
                 with r_col:
                     st.markdown("##### Roadmap Pembelajaran Adaptif (4 Minggu)")
                     for week in res["roadmap"]:
-                        st.markdown(
+                        render_html(
                             f"""
                             <div class="roadmap-card">
                                 <div class="roadmap-week">{esc(week['week'])}</div>
@@ -811,8 +871,7 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
                                     <strong>Target Praktik:</strong> {esc(week['deliverable'])}
                                 </div>
                             </div>
-                            """,
-                            unsafe_allow_html=True,
+                            """
                         )
 
                 with c_col:
@@ -840,15 +899,14 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
                 for i, q in enumerate(kit["questions"], 1):
                     is_gap = "Gap" in q["category"]
                     tag_cls = "qa-tag-gap" if is_gap else "qa-tag-match"
-                    st.markdown(
+                    render_html(
                         f"""
                         <div class="qa-card">
                             <span class="qa-tag {tag_cls}">{esc(q['category'])}</span>
                             <div class="qa-question">{i}. {esc(q['question'])}</div>
                             <div class="qa-tip"><strong>Strategi jawaban:</strong> {esc(q['tip'])}</div>
                         </div>
-                        """,
-                        unsafe_allow_html=True,
+                        """
                     )
 
                 with st.container(border=True):
@@ -861,8 +919,8 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
         with st.container(border=True):
             st.markdown("##### Konsultasi Bahasa Alami dengan CareerMap Agent")
             st.caption(
-                "Agen secara otonom mengenali intensi pesan Anda dan memilih tool NLP yang sesuai "
-                "(Indo-E5 Semantic Search, Dual Classifier, WordPiece Inspector, Market Stats, Roadmap, atau Interview Coach)."
+                "Tanyakan kebutuhan karier Anda dengan kalimat biasa. Agen akan otomatis mendeteksi intensi "
+                "dan memilih tool NLP yang relevan (Semantic Job Search, Dual Classifier, Market Stats, Roadmap, atau Interview Coach)."
             )
             quick_prompts = [
                 "Carikan lowongan magang Python dan SQL",
@@ -886,8 +944,7 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
 
         if not st.session_state["chat_history"]:
             st.info(
-                "Belum ada percakapan. Klik salah satu contoh perintah di atas atau tulis pertanyaan "
-                "Anda pada kolom input di bawah."
+                "Klik salah satu contoh perintah di atas atau tulis pertanyaan Anda pada kolom chat di bawah."
             )
 
         for msg in st.session_state["chat_history"]:
@@ -932,8 +989,8 @@ def page_inspector(models: CareerMapModels) -> None:
         kicker="Transparansi Teknis NLP · Pre-trained Transformer",
         title="IndoBERT WordPiece & Pipeline Inspector",
         desc=(
-            f"Inspeksi langsung tahapan text preprocessing, pemecahan subword WordPiece ({INDOBERT_TOKENIZER_ID}), "
-            "komparasi probabilitas Dual Model, dan ekstraksi skill pada kalimat bebas."
+            f"Uji kalimat lowongan atau profil secara bebas untuk melihat 5 tahap preprocessing, "
+            f"pemecahan subword WordPiece ({INDOBERT_TOKENIZER_ID}), komparasi Dual Classifier, dan ekstraksi skill."
         ),
         badges=[
             (f"Tokenizer: {INDOBERT_TOKENIZER_ID}", True),
@@ -962,19 +1019,18 @@ def page_inspector(models: CareerMapModels) -> None:
         dual = models.predict_domain_dual(sample_text)
         skills = sorted(temukan_skill(sample_text))
 
-        # 1. WordPiece Tokenization
         st.markdown("#### 1. Hasil Tokenisasi WordPiece (IndoBERT Base)")
         render_kpis(
             [
                 {"label": "Total Token", "value": str(wp["num_tokens"]), "sub": "Termasuk [CLS] & [SEP]"},
                 {"label": "Subword ('##')", "value": str(wp["num_subwords"]), "sub": "Pecahan kata teknis/OOV"},
-                {"label": "Ukuran Vocab", "value": f"{wp['vocab_size']:,}", "sub": "IndoNLU Indo4B"},
+                {"label": "Ukuran Vocab", "value": f"{wp['vocab_size']:,}", "sub": "Korpus IndoNLU Indo4B"},
                 {"label": "Token Khusus", "value": f"{wp['cls_id']} / {wp['sep_id']}", "sub": "[CLS] awal · [SEP] akhir"},
             ]
         )
 
         with st.container(border=True):
-            st.caption("Legenda warna: Ungu = Token Khusus ([CLS]/[SEP]) · Kuning = Subword Lanjutan (##) · Abu = Token Utuh")
+            st.caption("Legenda: Ungu = Token Khusus ([CLS]/[SEP]) · Kuning = Subword Lanjutan (##) · Abu = Token Utuh")
             token_parts = []
             for tok, tid in wp["pairs"]:
                 if tok in ("[CLS]", "[SEP]"):
@@ -983,8 +1039,10 @@ def page_inspector(models: CareerMapModels) -> None:
                     cls = "chip-subword"
                 else:
                     cls = "chip-token"
-                token_parts.append(f'<span class="skill-chip {cls}">{esc(tok)} <sub style="opacity:0.65">{tid}</sub></span>')
-            st.markdown("".join(token_parts), unsafe_allow_html=True)
+                token_parts.append(
+                    f'<span class="skill-chip {cls}">{esc(tok)} <sub style="opacity:0.65">{tid}</sub></span>'
+                )
+            render_html(f'<div class="chip-wrap">{"".join(token_parts)}</div>')
 
             with st.expander("Lihat Output Numerik Mentah (tokens, input_ids, attention_mask)"):
                 st.code(
@@ -994,7 +1052,6 @@ def page_inspector(models: CareerMapModels) -> None:
                     language="python",
                 )
 
-        # 2. Dual Model Classification Comparison
         st.markdown("#### 2. Perbandingan Prediksi Domain: Supervised ML vs Pre-trained Transformer")
         c1, c2 = st.columns([1.2, 1], gap="large")
         with c1:
@@ -1036,11 +1093,10 @@ def page_inspector(models: CareerMapModels) -> None:
                     f"- **Pre-trained Indo-E5**: `{dual['indobert']['domain_display']}` (**{dual['indobert']['confidence']*100:.1f}%**)\n"
                     f"- **Keputusan Ensemble**: `{dual['domain_display']}` (**{dual['confidence']*100:.1f}%**)"
                 )
-                st.markdown("<div style='height:0.4rem'></div>", unsafe_allow_html=True)
+                st.markdown("---")
                 st.markdown("**Skill Terdeteksi (Overlap-Masked Regex)**")
                 render_chips(skills, "chip-match", "Tidak ada skill kamus yang cocok pada kalimat ini.")
 
-        # 3. Preprocessing Pipeline Table
         st.markdown("#### 3. Jejak 5 Tahap Preprocessing Teks")
         prep_table = pd.DataFrame(
             [
@@ -1293,12 +1349,12 @@ def page_evaluation(models: CareerMapModels) -> None:
     )
 
     st.markdown("#### 3. Arsitektur 4-Lapis CareerMap AI Agent")
-    st.markdown(
+    render_html(
         f"""
         <div class="arch-grid">
             <div class="arch-card">
                 <div class="arch-num">Tahap 1 · Perception</div>
-                <div class="arch-title">Tokenizer & Dual Classifier</div>
+                <div class="arch-title">Tokenizer &amp; Dual Classifier</div>
                 <ul class="arch-list">
                     <li>WordPiece Tokenizer (<code>{esc(INDOBERT_TOKENIZER_ID)}</code>)</li>
                     <li>Pre-trained Indo-E5 (97.44%)</li>
@@ -1307,10 +1363,10 @@ def page_evaluation(models: CareerMapModels) -> None:
             </div>
             <div class="arch-card">
                 <div class="arch-num">Tahap 2 · Reasoning</div>
-                <div class="arch-title">Skill Gap & Benchmark</div>
+                <div class="arch-title">Skill Gap &amp; Benchmark</div>
                 <ul class="arch-list">
                     <li>Overlap-masked regex (80+ skill)</li>
-                    <li>Ekstraksi CV PDF & teks lowongan</li>
+                    <li>Ekstraksi CV PDF &amp; teks lowongan</li>
                     <li>Prioritas gap berbasis demand 777 lowongan</li>
                 </ul>
             </div>
@@ -1329,12 +1385,11 @@ def page_evaluation(models: CareerMapModels) -> None:
                 <ul class="arch-list">
                     <li>Roadmap belajar adaptif 4 minggu</li>
                     <li>Draf Cover Letter siap unduh (.txt)</li>
-                    <li>Interview Q&A & Multi-Turn Chat</li>
+                    <li>Interview Q&amp;A &amp; Multi-Turn Chat</li>
                 </ul>
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     st.markdown("#### 4. Daftar Paper Ilmiah Acuan (Folder `paper/`)")
@@ -1386,18 +1441,17 @@ def main() -> None:
     models, agent = load_engine()
 
     with st.sidebar:
-        st.markdown(
+        render_html(
             """
-            <div class="sidebar-brand">
-                <div class="sidebar-brand-title">CareerMap AI Agent</div>
-                <div class="sidebar-brand-sub">Asesmen CPMK0503 (UAS) · NLP Semester 7</div>
+            <div class="sidebar-card">
+                <div class="sidebar-title">CareerMap AI Agent</div>
+                <div class="sidebar-sub">Asesmen CPMK0503 (UAS) &middot; NLP Semester 7</div>
                 <div class="sidebar-id">
                     <strong>Daffa Najmudin Hanif</strong><br/>
                     NIM 1237050114 &middot; Kelas A
                 </div>
             </div>
-            """,
-            unsafe_allow_html=True,
+            """
         )
 
         st.caption("NAVIGASI")
@@ -1412,9 +1466,8 @@ def main() -> None:
             label_visibility="collapsed",
         )
 
-        st.markdown("<div style='height:0.65rem'></div>", unsafe_allow_html=True)
         st.caption("SPESIFIKASI RUNTIME")
-        st.markdown(
+        render_html(
             f"""
             <div class="sidebar-spec">
                 <strong>Tokenizer:</strong><br/><code>{esc(INDOBERT_TOKENIZER_ID)}</code><br/>
@@ -1423,8 +1476,7 @@ def main() -> None:
                 <strong>Korpus:</strong> {models.market_stats['total_clean']} lowongan bersih<br/>
                 <strong>Mode:</strong> 100% Hugging Face (Tanpa API Key)
             </div>
-            """,
-            unsafe_allow_html=True,
+            """
         )
 
     if page == "CareerMap Agent":
