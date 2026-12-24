@@ -1,206 +1,142 @@
-# Pengembangan Dataset Lowongan Kerja Bidang Teknologi Berbahasa Indonesia untuk Klasifikasi Teks Multi-Kelas (NLP)
+# CareerMap AI Agent
 
-> **Tugas Besar Natural Language Processing (NLP) — Semester 7**  
-> Proyek *web scraping*, kurasi, dan pelabelan otomatis dataset teks lowongan magang & *entry-level* teknologi berbahasa Indonesia untuk klasifikasi multi-domain.
+**Implementasi NLP Agent Berbasis Pre-trained Transformer Hugging Face untuk Analisis Kesiapan Karier & Rekomendasi Lowongan Teknologi Indonesia**
 
-### 👤 Identitas Mahasiswa
-| Data | Keterangan |
+Asesmen CPMK0503 (UAS) — Mata Kuliah Natural Language Processing (NLP), Semester 7.
+
+| Identitas | Keterangan |
 | :--- | :--- |
-| **Nama** | **Daffa Najmudin Hanif** |
-| **NIM** | **1237050114** |
-| **Kelas** | **A** |
-| **Mata Kuliah** | **Natural Language Processing (NLP)** |
-| **Semester** | **7** |
+| **Nama** | Daffa Najmudin Hanif |
+| **NIM** | 1237050114 |
+| **Kelas** | A |
+| **Mata Kuliah** | Natural Language Processing (NLP) — Semester 7 |
+| **Deployment** | Streamlit Community Cloud (100% Hugging Face Pre-trained, tanpa API Key eksternal) |
 
 ---
 
-## 📌 Ringkasan Proyek
+## Ringkasan Produk
 
-Dataset ini dirancang khusus untuk melatih dan mengevaluasi model NLP dalam mengklasifikasikan lowongan pekerjaan teknologi ke dalam 6 domain spesifik. Seluruh data dikumpulkan secara legal dan etis dari portal lowongan kerja terkemuka di Indonesia (**Glints**, **Loker.id**, dan **Kalibrr**) dengan delay rate-limiting yang aman dan tanpa bypass ilegal.
+**CareerMap AI Agent** adalah produk NLP Agent interaktif berbahasa Indonesia yang membantu mahasiswa dan *fresh graduate* menavigasi karier di 4 domain utama teknologi:
 
-Teks deskripsi (`description`) dan kualifikasi (`qualifications`) disimpan **dalam kondisi teks mentah asli (unprocessed raw text)** tanpa *case-folding*, *stopword removal*, atau *stemming*, sehingga kebebasan eksplorasi preprocessing dan tokenisasi sepenuhnya dapat dilakukan pada tahap eksperimen di Google Colab.
+1. **`software_dev`** — Frontend, Backend, Fullstack, Mobile (Android/iOS/Flutter), QA Software, DevOps.
+2. **`data_ai`** — Data Analyst, Data Scientist, Data Engineer, BI, Machine Learning & AI Engineer.
+3. **`desain`** — Desain Grafis, Visual Branding, Ilustrasi, Motion Graphic, UI/UX & Product Design.
+4. **`digital_marketing`** — Social Media, SEO/SEM, Performance Ads, Copywriting, Content Strategy.
 
----
+### Arsitektur NLP Agent (Perception -> Reasoning -> Retrieval -> Action)
 
-## 📊 Statistik Dataset Final (`data/dataset_raw.csv`)
-
-- **Total Baris Bersih:** `843 baris`
-- **Deduplikasi:** URL unik 100% (tidak ada duplikasi lowongan)
-- **Kelengkapan Teks:** `100%` baris memiliki judul (`title`) dan deskripsi (`description`) lengkap.
-
-### 1. Distribusi per Sumber Portal
-| Portal Sumber | Jumlah Lowongan | Tipe Lowongan |
-| :--- | :---: | :--- |
-| **Glints** | 792 | Lowongan Magang Resmi (`INTERNSHIP`) + Entry-Level/Junior (0–1 Tahun) |
-| **Loker.id** | 49 | Kategori Magang Resmi + Pencarian Spesifik Bidang Teknologi |
-| **Kalibrr** | 2 | Lowongan Magang Tech Terfilter |
-| **Total** | **843** | |
-
-### 2. Distribusi per Label Kategori
-| Label | Jumlah | Keterangan & Contoh Peran |
-| :--- | :---: | :--- |
-| `web_dev` | 264 | Frontend, Backend, Fullstack Developer, QA Tester, DevOps Engineer |
-| `digital_marketing` | 208 | Digital Marketing, SEO Specialist, Social Media Specialist, Copywriter |
-| `desain_grafis` | 150 | Graphic Designer, Visual Designer, Illustrator, Motion Graphic Artist |
-| `data_ai` | 101 | Data Analyst, Data Scientist, Data Engineer, Machine Learning / AI Engineer |
-| `mobile_dev` | 56 | Android Developer, iOS Developer, Flutter Developer, React Native Dev |
-| `ui_ux` | 46 | UI/UX Designer, Product Designer (Digital), UX Researcher |
-| `needs_review` | 17 | Judul *hybrid* / multi-disiplin (misal: *Fullstack & Mobile Developer*) |
-| **Total** | **843** | |
-
----
-
-## 📋 Skema Data (`data/dataset_raw.csv`)
-
-File final diekspor tepat dalam **6 kolom utama**:
-
-| Nama Kolom | Tipe Data | Deskripsi |
-| :--- | :--- | :--- |
-| `title` | `string` | Judul lowongan pekerjaan asli dari situs sumber. |
-| `description` | `string` | Isi lengkap deskripsi pekerjaan, tanggung jawab, dan persyaratan (mentah). |
-| `qualifications` | `string` | Kualifikasi eksplisit atau daftar tag skill (jika disediakan terpisah oleh portal). |
-| `label` | `string` | Kategori domain hasil klasifikasi berbasis aturan judul terpusat. |
-| `source` | `string` | Asal portal lowongan (`glints`, `lokerid`, `kalibrr`). |
-| `url` | `string` | Tautan langsung (*permalink*) unik menuju lowongan pekerjaan asli. |
-
----
-
-## ⚙️ Arsitektur & Teknologi Scraping
-
-Proyek ini dibangun menggunakan Python dengan pendekatan modular:
-
-```
-c:/Semester 7/NLP/
-├── data/
-│   ├── raw/                      # Data mentah per portal dalam format .jsonl
-│   │   ├── glints.jsonl          # Raw data Glints
-│   │   ├── lokerid.jsonl         # Raw data Loker.id
-│   │   └── kalibrr.jsonl         # Raw data Kalibrr
-│   └── dataset_raw.csv           # DATASET FINAL (Merged & Curated)
-├── scrapers/
-│   ├── base.py                   # Base class scraper & rate-limiter helper
-│   ├── glints.py                 # Scraper Glints jalur magang resmi (INTERNSHIP)
-│   ├── glints_entry_level.py     # Scraper Glints jalur entry-level & junior tech
-│   ├── lokerid.py                # Scraper Loker.id (Requests + JSON-LD Parser)
-│   └── kalibrr.py                # Scraper Kalibrr (REST API Client)
-├── config.py                     # Konfigurasi keyword domain & parameter scraper
-├── labeling.py                   # Aturan pelabelan terpusat (RegEx rule-based)
-├── merge.py                      # Skrip penggabungan, dedup, filtering, & export CSV
-├── monitor.py                    # Real-time monitoring jumlah baris & label
-├── requirements.txt              # Daftar dependensi Python
-└── README.md                     # Dokumentasi proyek
+```text
+Input User (Profil / Upload CV PDF / Deskripsi Lowongan / Chat Bahasa Alami)
+                                   |
+                                   v
+  1. PERCEPTION  -> WordPiece Tokenizer (indobenchmark/indobert-base-p1)
+                 -> Dual Domain Classifier:
+                    - Pre-trained Indonesian Transformer (LazarusNLP/all-indo-e5-small-v4)
+                    - Supervised TF-IDF + Calibrated LinearSVC
+                                   |
+                                   v
+  2. REASONING   -> Overlap-Masked Skill Extractor (80+ hard skills & aliases)
+                 -> Market-Weighted Skill Gap Analysis vs 777 lowongan riil Indonesia
+                                   |
+                                   v
+  3. RETRIEVAL   -> Hybrid Semantic + Lexical Cosine Search (Indo-E5 + TF-IDF)
+                 -> Top-5 lowongan asli dari Glints, Loker.id, & Kalibrr lengkap dengan URL
+                                   |
+                                   v
+  4. ACTION      -> Roadmap Pembelajaran Adaptif 4 Minggu berbasis prioritas pasar
+                 -> Draf Cover Letter Formal Bahasa Indonesia (siap sunting & unduh .txt)
+                 -> Simulasi Pertanyaan Wawancara Teknis & Interactive Multi-Turn Agent Chat
 ```
 
-### Metode Scraping per Portal:
-1. **Glints ([`scrapers/glints.py`](file:///c:/Semester%207/NLP/scrapers/glints.py), [`scrapers/glints_entry_level.py`](file:///c:/Semester%207/NLP/scrapers/glints_entry_level.py)):**
-   - Menggunakan **Playwright (Chromium Headless)** untuk inisialisasi sesi resmi tanpa bot-blocking.
-   - Mengakses endpoint GraphQL internal `searchJobsV3` (`page=1`, `pageSize=30`) dari dalam browser context.
-   - Mengambil isi deskripsi lengkap via REST API `GET /api/v2-alc/job/<id>` dan mengekstrak blok DraftJS `descriptionJsonString`.
-2. **Loker.id ([`scrapers/lokerid.py`](file:///c:/Semester%207/NLP/scrapers/lokerid.py)):**
-   - Menggunakan **`requests` + `BeautifulSoup4`**.
-   - Melakukan evaluasi judul pada kartu listing sebelum mendownload halaman detail (menghemat ~90% bandwidth dan request).
-   - Mengekstrak data terstruktur **JSON-LD** (`<script type="application/ld+json">`) untuk deskripsi yang rapi dan bersih.
-3. **Kalibrr ([`scrapers/kalibrr.py`](file:///c:/Semester%207/NLP/scrapers/kalibrr.py)):**
-   - Menggunakan **`requests`** langsung ke endpoint REST API publik `/api/job_board/search`.
+---
+
+## Sumber Pre-trained Model & Paper Acuan
+
+Aplikasi ini berjalan sepenuhnya menggunakan model terbuka dari Hugging Face Hub tanpa memerlukan API key berbayar:
+
+1. **WordPiece Tokenizer**: [`indobenchmark/indobert-base-p1`](https://huggingface.co/indobenchmark/indobert-base-p1) — Tokenizer WordPiece (30.521 vocab) untuk pemecahan subword (`##`) dan inspeksi tokenisasi teks Indonesia.
+2. **Indonesian Semantic Transformer**: [`LazarusNLP/all-indo-e5-small-v4`](https://huggingface.co/LazarusNLP/all-indo-e5-small-v4) — Pre-trained Transformer 384-dimensi berformat `safetensors` yang dioptimasi khusus untuk representasi semantik dan *retrieval* bahasa Indonesia.
+
+Empat paper ilmiah acuan tersimpan langsung pada direktori [`paper/`](paper/README.md):
+- Wilie et al. (AACL-IJCNLP 2020) — *IndoNLU: Benchmark and Resources for Evaluating Indonesian NLU* ([arXiv:2009.05387](https://arxiv.org/abs/2009.05387))
+- Devlin et al. (NAACL-HLT 2019) — *BERT: Pre-training of Deep Bidirectional Transformers* ([arXiv:1810.04805](https://arxiv.org/abs/1810.04805))
+- Vaswani et al. (NeurIPS 2017) — *Attention Is All You Need* ([arXiv:1706.03762](https://arxiv.org/abs/1706.03762))
+- Koto et al. (COLING 2020) — *IndoLEM and IndoBERT* ([arXiv:2011.00677](https://arxiv.org/abs/2011.00677))
 
 ---
 
-## 🏷️ Logika Pelabelan Terpusat (`labeling.py`)
+## Hasil Evaluasi Model (Unseen Test Set — 117 Lowongan)
 
-Pelabelan tidak mengandalkan keyword pencarian (yang sering menghasilkan *false positive*), melainkan ditentukan secara terpusat dari judul lowongan (`title`) dengan aturan ketat:
+Seluruh model dievaluasi secara setara pada kolom **`description` saja** (tanpa *title leakage*) pada pembagian terstratifikasi 70/15/15 (`Train: 543`, `Val: 117`, `Test: 117`) dari **777 lowongan bersih** (dikurasi dari 843 data mentah hasil web scraping Glints, Loker.id, dan Kalibrr):
 
-1. **Prioritas Kata "Designer":**
-   - Mengandung `ui`, `ux`, `product`, `web`, `app`, `figma`, `interaction` $\rightarrow$ `ui_ux`.
-   - Mengandung `graphic`, `visual`, `creative`, `social media`, `content`, `illustrator`, `motion`, `video`, `3d` $\rightarrow$ `desain_grafis`.
-2. **Penyaringan Peran Non-IT & Fisik (Negative Filtering):**
-   - Menolak peran administrasi/umum: `admin, data entry, accounting, tax, finance, hr, legal, customer service, sales, purchasing`.
-   - Menolak peran logistik/lapangan: `driver, supir, kurir, security, ob, cleaning, spg, kasir, barista`.
-   - Menolak peran teknisi mekanik/pabrik: `teknisi, technician, dokter, crew, rider, mekanik, cnc, mesin, milling, pabrik, manufaktur, qc produksi`.
-   - Menolak desainer fisik: `packaging, kemasan, bags, tas, furniture, mebel, interior, fashion`.
-3. **Pengetatan `mobile_dev`:**
-   - Framework spesifik (`android`, `ios`, `flutter`, `react native`, `kotlin`, `swift`) langsung masuk `mobile_dev`.
-   - Kata `mobile` wajib berdampingan dengan kata `developer, engineer, programmer, app, software` agar tidak menjaring peran non-software (seperti *teknisi mobile* atau *dokter mobile*).
-4. **Pencegahan Ambiguitas `web_dev`:**
-   - Kata generik `programmer, developer, software engineer, qa, tester` dimasukkan ke `web_dev` jika dan hanya jika tidak mengandung spesifik `mobile` atau `data`.
-   - Pola React disesuaikan agar `React Native` tidak tertukar dengan `ReactJS` web.
-5. **Multi-Label Detection (`needs_review`):**
-   - Jika suatu judul memenuhi lebih dari satu domain (misalnya `Junior Frontend Mobile Developer` atau `Full Stack Developer & UI/UX`), scraper **tidak menebak**, melainkan menandainya sebagai `needs_review` untuk dikurasi secara manual.
+| Model | Pendekatan | Val Accuracy | Test Accuracy | Test Macro F1 | Status di App |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **Pre-trained Indo-E5 + LogReg** | Hugging Face Transformer (`all-indo-e5-small-v4`) | **99.15%** | **97.44%** | **96.77%** | Aktif (Ensemble + Retrieval) |
+| **TF-IDF + LinearSVC** | Supervised ML (Notebook UAS) | 96.58% | 95.73% | 94.98% | Aktif (Ensemble + Lexical) |
+| **FastText Pretrained + BiLSTM** | Deep Learning (Notebook UAS) | 98.29% | 94.87% | 93.83% | Benchmark Eksperimen |
+| **Embedding Scratch + BiLSTM** | Deep Learning Ablation (Notebook UAS) | 94.02% | 92.31% | 90.96% | Benchmark Eksperimen |
 
 ---
 
-## 🚀 Panduan Menjalankan
+## Struktur Repositori
 
-### 1. Prasyarat Sistem
-Pastikan Python 3.10+ sudah terinstal di komputer Anda.
+```text
+CareerMap-AI-Agent/
+├── app.py                        # Aplikasi Streamlit multi-halaman (entrypoint utama)
+├── train_export.py               # Pipeline kurasi 843 -> 777 data, training, & export artifacts
+├── requirements.txt              # Dependensi ringan CPU-only untuk Streamlit Community Cloud
+├── .streamlit/config.toml        # Konfigurasi tema bersih Streamlit
+├── src/
+│   ├── __init__.py               # Konstanta domain & identifier model Hugging Face
+│   ├── preprocessing.py          # 5 tahap text preprocessing + whitelist KEEP (sesuai notebook)
+│   ├── skills.py                 # Overlap-masked regex skill extractor & learning knowledge base
+│   ├── cv_parser.py              # Ekstraktor teks CV berformat PDF / TXT
+│   ├── predictor.py              # Loader TF-IDF+SVM, WordPiece IndoBERT, & Indo-E5 retriever
+│   └── agent.py                  # Autonomous CareerMapAgent (Tool Trace + Interactive Chat)
+├── artifacts/                    # Artifact ringan (~5.5 MB total) untuk booting cepat di Cloud
+│   ├── dataset_clean.csv         # 777 lowongan bersih lengkap dengan URL asli
+│   ├── tfidf_svm.joblib          # Model TF-IDF + Calibrated LinearSVC
+│   ├── indobert_clf.joblib       # Classification head di atas embedding Indo-E5
+│   ├── job_embeddings.npy        # Pre-computed embedding 777 lowongan (777 x 384)
+│   ├── job_tfidf.npz             # Matriks sparse TF-IDF 777 lowongan
+│   ├── market_stats.json         # Statistik pasar skill & hasil benchmark evaluasi
+│   └── stopwords.json            # Cache stopword Indonesia + Inggris (minus whitelist KEEP)
+├── data/                         # Dataset mentah hasil scraping (843 baris + raw JSONL)
+├── scraping/                     # Bukti & kode sumber pipeline web scraping (Glints, Loker.id, Kalibrr)
+├── notebooks/                    # Notebook eksperimen Colab (UAS & UTS)
+└── paper/                        # 4 paper PDF ilmiah acuan + sitasi BibTeX
+```
 
-### 2. Instalasi Dependensi
+---
+
+## Cara Menjalankan di Lokal
+
 ```bash
-# Clone repository atau buka folder proyek
-cd "c:/Semester 7/NLP"
+# 1. Buat dan aktifkan virtual environment (Python 3.11 direkomendasikan)
+python -m venv .venv
+.venv\Scripts\activate      # Windows
+# source .venv/bin/activate # Linux / macOS
 
-# Buat virtual environment (opsional tapi disarankan)
-python -m venv venv
-venv\Scripts\activate
-
-# Install pustaka yang diperlukan
+# 2. Instal dependensi
 pip install -r requirements.txt
 
-# Install browser engine untuk Playwright
-playwright install chromium
-```
+# 3. (Opsional) Jalankan ulang pipeline training & export artifacts
+python train_export.py
 
-### 3. Menjalankan Scraper
-```bash
-# 1. Jalankan scraper Glints (magang resmi)
-python scrapers/glints.py
-
-# 2. Jalankan scraper Glints (entry-level & junior 0-1 tahun)
-python scrapers/glints_entry_level.py
-
-# 3. Jalankan scraper Loker.id
-python scrapers/lokerid.py
-```
-
-### 4. Memantau Progres Scrape
-```bash
-python monitor.py
-```
-
-### 5. Menggabungkan & Mengekspor Dataset Final
-```bash
-python merge.py
-```
-Perintah ini akan membaca semua file di `data/raw/*.jsonl`, melakukan deduplikasi URL, menerapkan aturan `labeling.py`, dan menghasilkan file siap pakai di [`data/dataset_raw.csv`](file:///c:/Semester%207/NLP/data/dataset_raw.csv).
-
----
-
-## 💡 Contoh Penggunaan di Google Colab / Notebook
-
-Setelah mengunggah `dataset_raw.csv` ke Google Drive / Google Colab:
-
-```python
-import pandas as pd
-
-# Load dataset
-df = pd.read_csv("dataset_raw.csv")
-
-print("Dimensi dataset:", df.shape)
-print("\nDistribusi Label:")
-print(df["label"].value_counts())
-
-# Contoh membuang baris needs_review untuk baseline modeling 6 kelas
-df_clean = df[df["label"] != "needs_review"].dropna(subset=["description"])
-print("\nDataset siap latih:", df_clean.shape)
-
-# Tampilkan contoh 1 baris
-sample = df_clean.iloc[0]
-print(f"\n[Judul] {sample['title']} | [Label] {sample['label']}")
-print(f"[Deskripsi Snippet]\n{sample['description'][:300]}...")
+# 4. Jalankan aplikasi Streamlit
+streamlit run app.py
 ```
 
 ---
 
-## 🛡️ Etika & Kepatuhan Scraping
-1. **Polite Request Delays:** Menggunakan jeda acak 2 hingga 5 detik per panggilan agar tidak menimbulkan beban (*denial of service*) pada server penyedia kerja.
-2. **Tanpa Bypassing Captcha / Token Ilegal:** Hanya membaca data yang disajikan secara terbuka untuk umum melalui antarmuka web dan API publik.
-3. **Penggunaan Non-Komersial:** Data ini dihimpun murni untuk kepentingan pendidikan, penelitian akademik, dan tugas besar pembelajaran mesin / NLP.
+## Cara Deploy ke Streamlit Community Cloud
+
+1. Pastikan seluruh kode dan folder `artifacts/` sudah ter-push ke repositori GitHub `https://github.com/dffanzm/CareerMap-AI-Agent.git` pada branch `main`.
+2. Buka [share.streamlit.io](https://share.streamlit.io) dan login dengan akun GitHub.
+3. Klik **Create app** -> **Deploy a public app from GitHub**.
+4. Isi konfigurasi berikut:
+   - **Repository**: `dffanzm/CareerMap-AI-Agent`
+   - **Branch**: `main`
+   - **Main file path**: `app.py`
+   - **Advanced settings -> Python version**: `3.11`
+5. Klik **Deploy**. Tidak diperlukan konfigurasi API key/secrets apa pun karena seluruh model dimuat langsung dari Hugging Face Hub.

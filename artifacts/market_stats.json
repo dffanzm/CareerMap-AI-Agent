@@ -1,0 +1,418 @@
+{
+  "total_raw": 843,
+  "total_clean": 777,
+  "split": {
+    "train": 543,
+    "val": 117,
+    "test": 117
+  },
+  "domain_counts": {
+    "software_dev": 289,
+    "digital_marketing": 202,
+    "desain": 190,
+    "data_ai": 96
+  },
+  "source_counts": {
+    "glints": 745,
+    "lokerid": 30,
+    "kalibrr": 2
+  },
+  "skill_demand_counts": {
+    "data_ai": {
+      "sql": 57,
+      "python": 50,
+      "statistik": 28,
+      "machine learning": 26,
+      "etl": 25,
+      "power bi": 23,
+      "excel": 22,
+      "data analysis": 21,
+      "dashboard": 20,
+      "modeling": 20,
+      "postgresql": 18,
+      "spark": 18,
+      "gcp": 18,
+      "git": 17,
+      "data visualization": 17,
+      "tableau": 15,
+      "aws": 15,
+      "airflow": 13,
+      "pandas": 12,
+      "azure": 12,
+      "tensorflow": 11,
+      "mysql": 10,
+      "api": 10,
+      "pytorch": 10,
+      "deep learning": 9
+    },
+    "desain": {
+      "photoshop": 104,
+      "illustrator": 97,
+      "social media": 81,
+      "desain grafis": 80,
+      "branding": 71,
+      "typography": 63,
+      "layout": 58,
+      "figma": 51,
+      "ui/ux": 43,
+      "canva": 36,
+      "campaign": 34,
+      "motion graphic": 27,
+      "instagram": 23,
+      "wireframe": 21,
+      "premiere": 20,
+      "ux research": 18,
+      "digital marketing": 15,
+      "coreldraw": 14,
+      "tiktok": 14,
+      "marketplace": 13,
+      "content creation": 13,
+      "css": 10,
+      "html": 10,
+      "modeling": 8,
+      "engagement": 5
+    },
+    "digital_marketing": {
+      "social media": 136,
+      "digital marketing": 90,
+      "tiktok": 87,
+      "campaign": 75,
+      "instagram": 71,
+      "copywriting": 70,
+      "seo": 64,
+      "engagement": 50,
+      "content creation": 47,
+      "google analytics": 37,
+      "canva": 35,
+      "google ads": 27,
+      "meta ads": 26,
+      "branding": 24,
+      "data analysis": 15,
+      "desain grafis": 13,
+      "marketplace": 12,
+      "email marketing": 11,
+      "excel": 10,
+      "sem": 9,
+      "photoshop": 6,
+      "dashboard": 6,
+      "illustrator": 5,
+      "html": 5,
+      "layout": 3
+    },
+    "software_dev": {
+      "git": 134,
+      "javascript": 116,
+      "api": 98,
+      "restful api": 98,
+      "react": 90,
+      "postgresql": 69,
+      "mysql": 66,
+      "css": 64,
+      "sql": 54,
+      "html": 53,
+      "typescript": 52,
+      "java": 48,
+      "php": 46,
+      "node.js": 45,
+      "laravel": 44,
+      "ui/ux": 43,
+      "docker": 42,
+      "scrum": 42,
+      "python": 39,
+      "golang": 37,
+      "vue": 34,
+      "android": 32,
+      "ios": 27,
+      "react native": 27,
+      "flutter": 26
+    }
+  },
+  "skill_demand_pct": {
+    "data_ai": {
+      "sql": 59.4,
+      "python": 52.1,
+      "statistik": 29.2,
+      "machine learning": 27.1,
+      "etl": 26.0,
+      "power bi": 24.0,
+      "excel": 22.9,
+      "data analysis": 21.9,
+      "dashboard": 20.8,
+      "modeling": 20.8,
+      "postgresql": 18.8,
+      "spark": 18.8,
+      "gcp": 18.8,
+      "git": 17.7,
+      "data visualization": 17.7,
+      "tableau": 15.6,
+      "aws": 15.6,
+      "airflow": 13.5,
+      "pandas": 12.5,
+      "azure": 12.5,
+      "tensorflow": 11.5,
+      "mysql": 10.4,
+      "api": 10.4,
+      "pytorch": 10.4,
+      "deep learning": 9.4
+    },
+    "desain": {
+      "photoshop": 54.7,
+      "illustrator": 51.1,
+      "social media": 42.6,
+      "desain grafis": 42.1,
+      "branding": 37.4,
+      "typography": 33.2,
+      "layout": 30.5,
+      "figma": 26.8,
+      "ui/ux": 22.6,
+      "canva": 18.9,
+      "campaign": 17.9,
+      "motion graphic": 14.2,
+      "instagram": 12.1,
+      "wireframe": 11.1,
+      "premiere": 10.5,
+      "ux research": 9.5,
+      "digital marketing": 7.9,
+      "coreldraw": 7.4,
+      "tiktok": 7.4,
+      "marketplace": 6.8,
+      "content creation": 6.8,
+      "css": 5.3,
+      "html": 5.3,
+      "modeling": 4.2,
+      "engagement": 2.6
+    },
+    "digital_marketing": {
+      "social media": 67.3,
+      "digital marketing": 44.6,
+      "tiktok": 43.1,
+      "campaign": 37.1,
+      "instagram": 35.1,
+      "copywriting": 34.7,
+      "seo": 31.7,
+      "engagement": 24.8,
+      "content creation": 23.3,
+      "google analytics": 18.3,
+      "canva": 17.3,
+      "google ads": 13.4,
+      "meta ads": 12.9,
+      "branding": 11.9,
+      "data analysis": 7.4,
+      "desain grafis": 6.4,
+      "marketplace": 5.9,
+      "email marketing": 5.4,
+      "excel": 5.0,
+      "sem": 4.5,
+      "photoshop": 3.0,
+      "dashboard": 3.0,
+      "illustrator": 2.5,
+      "html": 2.5,
+      "layout": 1.5
+    },
+    "software_dev": {
+      "git": 46.4,
+      "javascript": 40.1,
+      "api": 33.9,
+      "restful api": 33.9,
+      "react": 31.1,
+      "postgresql": 23.9,
+      "mysql": 22.8,
+      "css": 22.1,
+      "sql": 18.7,
+      "html": 18.3,
+      "typescript": 18.0,
+      "java": 16.6,
+      "php": 15.9,
+      "node.js": 15.6,
+      "laravel": 15.2,
+      "ui/ux": 14.9,
+      "docker": 14.5,
+      "scrum": 14.5,
+      "python": 13.5,
+      "golang": 12.8,
+      "vue": 11.8,
+      "android": 11.1,
+      "ios": 9.3,
+      "react native": 9.3,
+      "flutter": 9.0
+    }
+  },
+  "benchmarks": [
+    {
+      "model": "TF-IDF + LinearSVC",
+      "type": "Supervised ML (Notebook UAS)",
+      "val_accuracy": 0.9658,
+      "val_macro_f1": 0.9553,
+      "test_accuracy": 0.9573,
+      "test_macro_f1": 0.9498,
+      "deployed": true
+    },
+    {
+      "model": "FastText Pretrained + BiLSTM",
+      "type": "Deep Learning (Notebook UAS)",
+      "val_accuracy": 0.9829,
+      "val_macro_f1": 0.9765,
+      "test_accuracy": 0.9487,
+      "test_macro_f1": 0.9383,
+      "deployed": false
+    },
+    {
+      "model": "Pre-trained Indo-E5 + LogReg",
+      "type": "Hugging Face Transformer (LazarusNLP/all-indo-e5-small-v4)",
+      "val_accuracy": 0.9915,
+      "val_macro_f1": 0.989,
+      "test_accuracy": 0.9744,
+      "test_macro_f1": 0.9677,
+      "deployed": true
+    },
+    {
+      "model": "Embedding Scratch + BiLSTM",
+      "type": "Deep Learning Ablation (Notebook UAS)",
+      "val_accuracy": 0.9402,
+      "val_macro_f1": 0.9277,
+      "test_accuracy": 0.9231,
+      "test_macro_f1": 0.9096,
+      "deployed": false
+    }
+  ],
+  "confusion_matrices": {
+    "labels": [
+      "data_ai",
+      "desain",
+      "digital_marketing",
+      "software_dev"
+    ],
+    "tfidf_svm_test": [
+      [
+        12,
+        0,
+        0,
+        2
+      ],
+      [
+        0,
+        27,
+        2,
+        0
+      ],
+      [
+        0,
+        1,
+        29,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        44
+      ]
+    ],
+    "indobert_test": [
+      [
+        14,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        28,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        29,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        43
+      ]
+    ]
+  },
+  "classification_reports": {
+    "tfidf_svm_test": {
+      "data_ai": {
+        "precision": 1.0,
+        "recall": 0.8571428571428571,
+        "f1-score": 0.9230769230769231,
+        "support": 14.0
+      },
+      "desain": {
+        "precision": 0.9642857142857143,
+        "recall": 0.9310344827586207,
+        "f1-score": 0.9473684210526315,
+        "support": 29.0
+      },
+      "digital_marketing": {
+        "precision": 0.9354838709677419,
+        "recall": 0.9666666666666667,
+        "f1-score": 0.9508196721311475,
+        "support": 30.0
+      },
+      "software_dev": {
+        "precision": 0.9565217391304348,
+        "recall": 1.0,
+        "f1-score": 0.9777777777777777,
+        "support": 44.0
+      },
+      "accuracy": 0.9572649572649573,
+      "macro avg": {
+        "precision": 0.9640728310959727,
+        "recall": 0.9387110016420361,
+        "f1-score": 0.9497606985096201,
+        "support": 117.0
+      },
+      "weighted avg": {
+        "precision": 0.9582543450004881,
+        "recall": 0.9572649572649573,
+        "f1-score": 0.9567826796560672,
+        "support": 117.0
+      }
+    },
+    "indobert_test": {
+      "data_ai": {
+        "precision": 0.875,
+        "recall": 1.0,
+        "f1-score": 0.9333333333333333,
+        "support": 14.0
+      },
+      "desain": {
+        "precision": 1.0,
+        "recall": 0.9655172413793104,
+        "f1-score": 0.9824561403508771,
+        "support": 29.0
+      },
+      "digital_marketing": {
+        "precision": 0.9666666666666667,
+        "recall": 0.9666666666666667,
+        "f1-score": 0.9666666666666667,
+        "support": 30.0
+      },
+      "software_dev": {
+        "precision": 1.0,
+        "recall": 0.9772727272727273,
+        "f1-score": 0.9885057471264368,
+        "support": 44.0
+      },
+      "accuracy": 0.9743589743589743,
+      "macro avg": {
+        "precision": 0.9604166666666667,
+        "recall": 0.9773641588296762,
+        "f1-score": 0.9677404718693284,
+        "support": 117.0
+      },
+      "weighted avg": {
+        "precision": 0.9764957264957265,
+        "recall": 0.9743589743589743,
+        "f1-score": 0.9748046804308147,
+        "support": 117.0
+      }
+    }
+  }
+}
