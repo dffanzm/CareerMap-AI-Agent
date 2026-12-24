@@ -463,6 +463,31 @@ render_html(
         word-break: break-all;
     }
 
+    .badge-live {
+        display: inline-block;
+        background: #DCFCE7;
+        color: #15803D;
+        border: 1px solid #86EFAC;
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        padding: 0.14rem 0.5rem;
+        border-radius: 999px;
+        margin-right: 0.35rem;
+        vertical-align: middle;
+    }
+    .badge-fg {
+        display: inline-block;
+        background: #FEF3C7;
+        color: #92400E;
+        border: 1px solid #FDE68A;
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 0.14rem 0.5rem;
+        border-radius: 999px;
+        margin-left: 0.3rem;
+        vertical-align: middle;
+    }
     .stTabs [data-baseweb="tab-list"] {
         gap: 0.45rem;
         border-bottom: 1px solid #E2E8F0;
@@ -478,11 +503,13 @@ render_html(
 
 
 @st.cache_resource(show_spinner="Memuat model NLP & Pre-trained Transformer dari Hugging Face...")
-def load_engine(cache_version: str = "v3-tri-model-kwic"):
+def load_engine(cache_version: str = "v4-live-job-hunter"):
     import importlib
     import src.agent as agent_mod
+    import src.live_jobs as live_mod
     import src.predictor as pred_mod
 
+    importlib.reload(live_mod)
     importlib.reload(pred_mod)
     importlib.reload(agent_mod)
     models = pred_mod.CareerMapModels(artifacts_dir="artifacts")
@@ -609,17 +636,17 @@ PRESETS = {
 # ------------------------------------------------------------------------------
 def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
     render_hero(
-        kicker="Autonomous NLP Agent · UAS CPMK0503",
+        kicker="Autonomous NLP Agent · Real-Time Live Job Hunter · UAS CPMK0503",
         title="CareerMap AI Agent",
         desc=(
-            "Asisten analisis kesiapan karier teknologi Indonesia berbasis Pre-trained Transformer Hugging Face "
-            "(IndoBERT WordPiece & Indo-E5 Semantic Encoder) yang terhubung ke 777 lowongan riil."
+            "Dilatih pada 777 lowongan teknologi Indonesia (Tri-Model Ensemble 97.44%) untuk menembak langsung "
+            "lowongan LIVE aktif hari ini di Kalibrr & LinkedIn Indonesia, lalu meranking dan menganalisis Job-Fit secara real-time."
         ),
         badges=[
-            ("Tri-Model Ensemble 97.44%", True),
+            ("Live Search: Kalibrr + LinkedIn ID", True),
+            ("Tri-Model Ensemble 97.44%", False),
             ("Indo-E5 PyTorch MLP (20 Ep)", False),
-            ("150+ Hard & Soft Skills", False),
-            ("777 Lowongan · Tanpa API Key", False),
+            ("100% Hugging Face · Tanpa API Key", False),
         ],
     )
 
@@ -687,17 +714,35 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
                     help="Tempel deskripsi lowongan dari Glints, Loker.id, Kalibrr, atau LinkedIn.",
                 )
 
-        act_left, act_right = st.columns([2.2, 1], vertical_alignment="center")
-        with act_left:
+        act_c1, act_c2, act_c3, act_c4 = st.columns([1.4, 1.0, 1.1, 1.1], vertical_alignment="center")
+        with act_c1:
+            use_live_search = st.toggle(
+                "Tembak Lowongan LIVE (Kalibrr + LinkedIn ID)",
+                value=True,
+                help="Ambil lowongan aktif hari ini secara real-time lalu klasifikasi & ranking dengan model NLP kita.",
+            )
+        with act_c2:
+            live_location = st.selectbox(
+                "Lokasi Target",
+                options=["Indonesia", "Jakarta", "Bandung", "Surabaya", "Yogyakarta", "Tangerang", "Bali", "Remote"],
+                index=0,
+                label_visibility="collapsed",
+            )
+        with act_c3:
             filter_domain = st.checkbox(
-                "Fokuskan rekomendasi lowongan pada domain terprediksi",
+                "Prioritaskan domain terprediksi",
                 value=True,
             )
-        with act_right:
+        with act_c4:
             run_clicked = st.button("Jalankan Analisis Agent", type="primary", width="stretch")
 
         if run_clicked:
-            with st.spinner("Menjalankan 5 langkah Agent: Perception -> Reasoning -> Retrieval -> Action..."):
+            spinner_txt = (
+                "Menembak lowongan LIVE (Kalibrr + LinkedIn ID) & menjalankan Tri-Model NLP Ranking..."
+                if use_live_search
+                else "Menjalankan 5 langkah Agent pada korpus latih 777 lowongan..."
+            )
+            with st.spinner(spinner_txt):
                 result = agent.run_full_analysis(
                     candidate_name=cand_name,
                     skills_text=cand_skills,
@@ -706,6 +751,8 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
                     company=job_company,
                     job_desc=job_desc,
                     filter_by_domain=filter_domain,
+                    use_live_search=use_live_search,
+                    live_location=live_location,
                 )
                 st.session_state["last_analysis"] = result
 
@@ -740,10 +787,10 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
                         "sub": f"{len(gap['matched_skills'])} dari {len(gap['required_skills'])} kualifikasi terpenuhi",
                     },
                     {
-                        "label": "Lowongan Riil Cocok",
+                        "label": "Lowongan Ditemukan",
                         "value": f"{len(res['recommended_jobs'])} Posisi",
                         "sub": (
-                            f"Kecocokan tertinggi {res['recommended_jobs'][0]['similarity_pct']}%"
+                            f"{'LIVE Portal' if res.get('live_jobs') else 'Korpus Latih'} · Match tertinggi {res['recommended_jobs'][0]['similarity_pct']}%"
                             if res["recommended_jobs"]
                             else "Tidak ditemukan"
                         ),
@@ -766,7 +813,7 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
             out_t1, out_t2, out_t3, out_t4 = st.tabs(
                 [
                     "1. Skill Gap & Benchmark",
-                    "2. Rekomendasi Lowongan Riil",
+                    "2. Lowongan LIVE Aktif Hari Ini",
                     "3. Roadmap 4 Minggu & Cover Letter",
                     "4. Persiapan Interview",
                 ]
@@ -838,38 +885,75 @@ def page_agent(models: CareerMapModels, agent: CareerMapAgent) -> None:
                         )
                         st.plotly_chart(fig, width="stretch")
 
-            # Result Tab 2: Real Job Recommendations
+            # Result Tab 2: REAL-TIME LIVE Job Recommendations (Scored by Trained NLP Models)
             with out_t2:
-                st.caption(
-                    f"Top-{len(res['recommended_jobs'])} lowongan riil dari 777 data terkurasi "
-                    "(Glints, Loker.id, Kalibrr) menggunakan Hybrid Pre-trained Indo-E5 Semantic + TF-IDF Cosine Similarity."
-                )
-                for idx, job in enumerate(res["recommended_jobs"], 1):
-                    skills_html = "".join(
-                        f'<span class="skill-chip chip-neutral">{esc(s)}</span>' for s in job["skills"][:8]
+                live_st = res.get("live_status", {})
+                if res.get("live_jobs"):
+                    st.success(
+                        f"Mode LIVE Aktif — Kata kunci '{live_st.get('query', '')}' di {live_st.get('location', 'Indonesia')} "
+                        f"(Kalibrr: {live_st.get('kalibrr_count', 0)} · LinkedIn ID: {live_st.get('linkedin_count', 0)} lowongan aktif). "
+                        "Seluruh lowongan di bawah ini langsung diklasifikasi & diranking real-time oleh Tri-Model Ensemble + Indo-E5."
                     )
+                else:
+                    st.info(
+                        "Menampilkan referensi dari 777 korpus latih (aktifkan toggle 'Tembak Lowongan LIVE' di atas "
+                        "untuk menarik lowongan aktif hari ini dari Kalibrr & LinkedIn Indonesia)."
+                    )
+
+                for idx, job in enumerate(res["recommended_jobs"], 1):
+                    is_live = bool(job.get("is_live"))
+                    live_pill = '<span class="badge-live">LIVE</span>' if is_live else ""
+                    fg_pill = '<span class="badge-fg">Fresh Grad / Intern</span>' if job.get("fresh_grad") else ""
+                    comp_line = f"{esc(job['company'])} &middot; {esc(job.get('location', 'Indonesia'))}" if job.get("company") else esc(job["source"])
+                    domain_conf_str = (
+                        f" ({job['domain_confidence_pct']}%)" if "domain_confidence_pct" in job else ""
+                    )
+
+                    matched_chips = "".join(
+                        f'<span class="skill-chip chip-match">{esc(s)} (Cocok)</span>'
+                        for s in job.get("matched_user_skills", [])[:4]
+                    )
+                    missing_chips = "".join(
+                        f'<span class="skill-chip chip-gap">{esc(s)} (Gap)</span>'
+                        for s in job.get("missing_user_skills", [])[:3]
+                    )
+                    if not (matched_chips or missing_chips):
+                        other_chips = "".join(
+                            f'<span class="skill-chip chip-neutral">{esc(s)}</span>' for s in job["skills"][:7]
+                        )
+                    else:
+                        other_chips = ""
+
                     render_html(
                         f"""
                         <div class="job-card">
                             <div class="job-header">
                                 <div>
-                                    <div class="job-title">{idx}. {esc(job['title'])}</div>
+                                    <div class="job-title">{live_pill}{idx}. {esc(job['title'])}{fg_pill}</div>
                                     <div class="job-meta">
-                                        Domain: <strong>{esc(job['domain_display'])}</strong> &middot;
+                                        <strong>{comp_line}</strong> &middot;
                                         Portal: {esc(job['source'])} &middot;
-                                        Indo-E5 Semantic {job['semantic_pct']}% &middot; Lexical {job['lexical_pct']}%
+                                        Prediksi Model NLP: <strong>{esc(job['domain_display'])}{domain_conf_str}</strong>
                                     </div>
                                 </div>
                                 <div class="match-badge">{job['similarity_pct']}% Match</div>
                             </div>
                             <p class="job-preview">{esc(job['description_preview'])}</p>
-                            <div class="chip-wrap">{skills_html}</div>
+                            <div class="chip-wrap">{matched_chips}{missing_chips}{other_chips}</div>
                             <a href="{esc(job['url'])}" target="_blank" class="job-link">
-                                Buka Tautan Lowongan Asli &rarr;
+                                Lamar di Portal Asli ({esc(job['source'])}) &rarr;
                             </a>
                         </div>
                         """
                     )
+
+                if res.get("live_jobs") and res.get("corpus_jobs"):
+                    with st.expander("Lihat Juga 5 Lowongan Pembanding dari Korpus Latih (777 Data)", expanded=False):
+                        for c_idx, cjob in enumerate(res["corpus_jobs"], 1):
+                            st.markdown(
+                                f"{c_idx}. **[{cjob['title']}]({cjob['url']})** — `{cjob['domain_display']}` · "
+                                f"{cjob['source']} · Match **{cjob['similarity_pct']}%**"
+                            )
 
             # Result Tab 3: Roadmap & Cover Letter
             with out_t3:
@@ -1663,7 +1747,7 @@ def page_evaluation(models: CareerMapModels) -> None:
 # ------------------------------------------------------------------------------
 def main() -> None:
     init_session_state()
-    models, agent = load_engine("v3-tri-model-kwic")
+    models, agent = load_engine("v4-live-job-hunter")
 
     with st.sidebar:
         render_html(
@@ -1698,8 +1782,9 @@ def main() -> None:
                 <strong>Tokenizer:</strong><br/><code>{esc(INDOBERT_TOKENIZER_ID)}</code><br/>
                 <strong>Encoder:</strong><br/><code>{esc(INDOBERT_ENCODER_ID)}</code><br/>
                 <strong>Ensemble Aktif:</strong><br/>Indo-E5 MLP (20 Ep) + RBF-SVM + TF-IDF SVM (97.44%)<br/>
+                <strong>Live Job Hunter:</strong><br/>Kalibrr + LinkedIn ID (Real-Time)<br/>
+                <strong>Korpus Latih:</strong> {models.market_stats['total_clean']} lowongan bersih<br/>
                 <strong>Kamus Skill:</strong> 150+ Hard &amp; 12 Soft Skills<br/>
-                <strong>Korpus:</strong> {models.market_stats['total_clean']} lowongan bersih<br/>
                 <strong>Mode:</strong> 100% Hugging Face (Tanpa API Key)
             </div>
             """

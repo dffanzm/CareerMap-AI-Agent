@@ -337,6 +337,107 @@ class CareerMapModels:
         return results
 
     # ------------------------------------------------------------------
+    # 3B. Live Job NLP Scoring & Ranking (Runs Trained Models on Fresh Live Jobs!)
+    # ------------------------------------------------------------------
+    def score_and_rank_live_jobs(
+        self,
+        query_text: str,
+        live_jobs: List[Dict[str, Any]],
+        user_skills: Optional[set[str]] = None,
+        target_domain: Optional[str] = None,
+        top_k: int = 8,
+    ) -> List[Dict[str, Any]]:
+        """Apply trained Tri-Model Ensemble + Indo-E5 + Skill Extractor LIVE on newly fetched portal jobs."""
+        import torch
+
+        if not live_jobs:
+            return []
+
+        self._ensure_encoder()
+        user_skills = user_skills or set()
+
+        # 1. Batch-encode query + all live jobs using Pre-trained Indo-E5 in one fast pass
+        q_emb = encode_texts_indobert(
+            [query_text], self._enc_tokenizer, self._enc_model, batch_size=1, prefix="query: "
+        )
+        job_texts = [f"{j['title']}. {j['description']}" for j in live_jobs]
+        job_embs = encode_texts_indobert(
+            job_texts, self._enc_tokenizer, self._enc_model, batch_size=32, max_length=256, prefix="passage: "
+        )
+        sem_scores = cosine_similarity(q_emb, job_embs)[0]
+
+        # 2. Batch-classify every live job with our trained Tri-Model Ensemble!
+        cleaned_jobs = [preprocess_text(t) for t in job_texts]
+        X_tfidf = self.tfidf.transform(cleaned_jobs)
+        svm_probs = self.svm_clf.predict_proba(X_tfidf)
+        svm_col = [list(self.svm_clf.classes_).index(l) for l in DOMAIN_LABELS]
+        svm_probs = svm_probs[:, svm_col]
+
+        if self._mlp_head is not None:
+            with torch.no_grad():
+                mlp_probs = torch.softmax(self._mlp_head(torch.from_numpy(job_embs)), dim=-1).numpy()
+        else:
+            lr_col = [list(self.indobert_logreg.classes_).index(l) for l in DOMAIN_LABELS]
+            mlp_probs = self.indobert_logreg.predict_proba(job_embs)[:, lr_col]
+
+        if self.indobert_rbf is not None:
+            rbf_col = [list(self.indobert_rbf.classes_).index(l) for l in DOMAIN_LABELS]
+            rbf_probs = self.indobert_rbf.predict_proba(job_embs)[:, rbf_col]
+        else:
+            rbf_probs = mlp_probs
+
+        ens_probs = 0.35 * mlp_probs + 0.30 * rbf_probs + 0.35 * svm_probs
+
+        # 3. Lexical similarity between query and live jobs
+        q_clean = preprocess_text(query_text)
+        if q_clean:
+            q_vec = self.tfidf.transform([q_clean])
+            lex_scores = cosine_similarity(q_vec, X_tfidf)[0]
+        else:
+            lex_scores = np.zeros(len(live_jobs))
+
+        scored: List[Dict[str, Any]] = []
+        for i, job in enumerate(live_jobs):
+            pred_idx = int(np.argmax(ens_probs[i]))
+            pred_domain = DOMAIN_LABELS[pred_idx]
+            pred_conf = float(ens_probs[i, pred_idx])
+
+            job_skills = temukan_skill(job_texts[i])
+            matched_u = sorted(job_skills & user_skills)
+            missing_u = sorted(job_skills - user_skills)
+
+            domain_bonus = 0.15 if (target_domain and pred_domain == target_domain) else 0.0
+            final_score = 0.65 * float(sem_scores[i]) + 0.20 * float(lex_scores[i]) + domain_bonus
+            desc = str(job["description"])
+
+            scored.append(
+                {
+                    "title": job["title"],
+                    "company": job.get("company", ""),
+                    "location": job.get("location", "Indonesia"),
+                    "work_mode": job.get("work_mode", "Indonesia"),
+                    "fresh_grad": bool(job.get("fresh_grad", False)),
+                    "posted_at": job.get("posted_at", "Aktif"),
+                    "label": pred_domain,
+                    "domain_display": DOMAIN_DISPLAY[pred_domain],
+                    "domain_confidence_pct": round(pred_conf * 100.0, 1),
+                    "source": job["source"],
+                    "url": job["url"],
+                    "is_live": True,
+                    "description_preview": desc[:260].replace("\n", " ") + ("..." if len(desc) > 260 else ""),
+                    "skills": sorted(job_skills)[:10],
+                    "matched_user_skills": matched_u[:8],
+                    "missing_user_skills": missing_u[:6],
+                    "similarity_pct": round(float(max(0.0, min(0.99, final_score))) * 100.0, 1),
+                    "semantic_pct": round(float(max(0.0, min(1.0, sem_scores[i]))) * 100.0, 1),
+                    "lexical_pct": round(float(max(0.0, min(1.0, lex_scores[i]))) * 100.0, 1),
+                }
+            )
+
+        scored.sort(key=lambda x: x["similarity_pct"], reverse=True)
+        return scored[:top_k]
+
+    # ------------------------------------------------------------------
     # 4. Deep Corpus Vocabulary & Keyword-in-Context (KWIC) Explorer
     # ------------------------------------------------------------------
     def explore_domain_vocabulary(

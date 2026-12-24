@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from src import DOMAIN_DESCRIPTIONS, DOMAIN_DISPLAY, DOMAIN_LABELS
+from src.live_jobs import build_live_search_query, fetch_live_jobs_parallel
 from src.predictor import CareerMapModels
 from src.skills import (
     SKILL_LEARNING_GUIDE,
@@ -44,6 +45,8 @@ class CareerMapAgent:
         company: str = "",
         job_desc: str = "",
         filter_by_domain: bool = True,
+        use_live_search: bool = True,
+        live_location: str = "Indonesia",
     ) -> Dict[str, Any]:
         trace: List[AgentStep] = []
         candidate_name = candidate_name.strip() or "Kandidat"
@@ -121,25 +124,63 @@ class CareerMapAgent:
             )
         )
 
-        # STEP 4 — Retrieval: Semantic Job Search across 777 Real Scraped Jobs
+        # STEP 4 — Retrieval: REAL-TIME Live Job Search (Kalibrr + LinkedIn ID) with NLP Re-Ranking!
         retrieval_query = f"{job_title} {skills_text} {cv_text[:400]} {job_desc[:300]}".strip()
-        similar_jobs = self.models.retrieve_similar_jobs(
+        live_jobs_ranked: List[Dict[str, Any]] = []
+        live_status: Dict[str, Any] = {"mode": "corpus", "kalibrr_count": 0, "linkedin_count": 0, "query": ""}
+
+        if use_live_search:
+            live_kw = build_live_search_query(domain=domain, job_title=job_title, user_skills=sorted(user_skills))
+            raw_live, live_status = fetch_live_jobs_parallel(
+                keyword=live_kw,
+                location=live_location or "Indonesia",
+                limit_per_portal=10,
+            )
+            live_status["mode"] = "live" if raw_live else "fallback_corpus"
+            if raw_live:
+                live_jobs_ranked = self.models.score_and_rank_live_jobs(
+                    query_text=retrieval_query,
+                    live_jobs=raw_live,
+                    user_skills=user_skills,
+                    target_domain=domain if filter_by_domain else None,
+                    top_k=8,
+                )
+
+        # Also retrieve from our 777 training corpus as reference/fallback
+        corpus_jobs = self.models.retrieve_similar_jobs(
             query_text=retrieval_query,
             top_k=5,
             domain_filter=domain if filter_by_domain else None,
         )
-        trace.append(
-            AgentStep(
-                step_no=4,
-                phase="Retrieval",
-                tool_name="IndoBERT Hybrid Semantic Retriever (777 Lowongan Indonesia)",
-                summary=(
-                    f"Menemukan {len(similar_jobs)} lowongan riil paling relevan "
-                    f"(kemiripan tertinggi {similar_jobs[0]['similarity_pct'] if similar_jobs else 0}%)."
-                ),
-                details={"top_titles": [j["title"] for j in similar_jobs[:3]]},
+        similar_jobs = live_jobs_ranked if live_jobs_ranked else corpus_jobs
+
+        if live_jobs_ranked:
+            trace.append(
+                AgentStep(
+                    step_no=4,
+                    phase="Live Retrieval",
+                    tool_name="Real-Time Live Job Hunter (Kalibrr + LinkedIn ID) + Indo-E5 Re-Ranker",
+                    summary=(
+                        f"Menembak LIVE '{live_status['query']}' ({live_status['kalibrr_count']} Kalibrr, "
+                        f"{live_status['linkedin_count']} LinkedIn ID) -> Top-{len(live_jobs_ranked)} diranking model NLP "
+                        f"(tertinggi {live_jobs_ranked[0]['similarity_pct']}%)."
+                    ),
+                    details={"query": live_status["query"], "top_titles": [j["title"] for j in live_jobs_ranked[:3]]},
+                )
             )
-        )
+        else:
+            trace.append(
+                AgentStep(
+                    step_no=4,
+                    phase="Retrieval",
+                    tool_name="Indo-E5 Hybrid Semantic Retriever (777 Corpus Latih)",
+                    summary=(
+                        f"Menemukan {len(corpus_jobs)} lowongan relevan dari korpus "
+                        f"(kemiripan tertinggi {corpus_jobs[0]['similarity_pct'] if corpus_jobs else 0}%)."
+                    ),
+                    details={"top_titles": [j["title"] for j in corpus_jobs[:3]]},
+                )
+            )
 
         # STEP 5 — Action: Synthesize Roadmap, Cover Letter & Interview Coaching
         effective_title = job_title.strip() or (
@@ -176,6 +217,9 @@ class CareerMapAgent:
             "user_skills": sorted(user_skills),
             "gap": gap,
             "recommended_jobs": similar_jobs,
+            "live_jobs": live_jobs_ranked,
+            "corpus_jobs": corpus_jobs,
+            "live_status": live_status,
             "roadmap": roadmap,
             "cover_letter": cover_letter,
             "interview_kit": interview_kit,
@@ -476,39 +520,86 @@ class CareerMapAgent:
                 )
             return {"reply": reply, "intent": intent, "trace": trace, "jobs": []}
 
-        # 3. Job Search (IndoBERT Semantic Retrieval)
+        # 3. Job Search (REAL-TIME LIVE Kalibrr + LinkedIn ID + Indo-E5 Re-Ranking!)
         if intent == "job_search":
             domain_hint = self._detect_domain_mention(user_message)
             skills_mentioned = sorted(temukan_skill(user_message))
-            query = user_message
-            if not skills_mentioned and context.get("user_skills"):
-                query = f"{user_message} {' '.join(context['user_skills'])}"
+            ctx_skills = set(context.get("user_skills", [])) | set(skills_mentioned)
 
-            jobs_out = self.models.retrieve_similar_jobs(
-                query_text=query,
-                top_k=5,
-                domain_filter=domain_hint,
+            # Extract optional city/location mention
+            loc_match = re.search(r"(?i)\bdi\s+(jakarta|bandung|surabaya|yogyakarta|jogja|bali|tangerang|bekasi|semarang|medan|remote|indonesia)\b", user_message)
+            live_loc = loc_match.group(1).title() if loc_match else "Indonesia"
+
+            # Build clean search keyword from user message
+            cleaned_kw = re.sub(
+                r"(?i)\b(carikan|cari|rekomendasi|tolong|lowongan|loker|yang|aktif|live|hari ini|untuk|bidang|di\s+\w+)\b",
+                " ",
+                user_message,
             )
-            trace.append(
-                AgentStep(
-                    step_no=2,
-                    phase="Retrieval",
-                    tool_name="IndoBERT Hybrid Semantic Retriever",
-                    summary=f"Menemukan {len(jobs_out)} lowongan paling cocok (filter: {domain_hint or 'semua bidang'}).",
+            cleaned_kw = " ".join(cleaned_kw.split())
+            if len(cleaned_kw) < 3:
+                cleaned_kw = build_live_search_query(domain_hint or "software_dev", user_skills=skills_mentioned)
+
+            raw_live, live_st = fetch_live_jobs_parallel(cleaned_kw, location=live_loc, limit_per_portal=8)
+            if raw_live:
+                jobs_out = self.models.score_and_rank_live_jobs(
+                    query_text=user_message,
+                    live_jobs=raw_live,
+                    user_skills=ctx_skills,
+                    target_domain=domain_hint,
+                    top_k=6,
                 )
-            )
-            lines = []
-            for i, j in enumerate(jobs_out, 1):
-                sk = ", ".join(j["skills"][:5]) or "-"
-                lines.append(
-                    f"{i}. **[{j['title']}]({j['url']})** — `{j['domain_display']}` · *{j['source']}* · Kecocokan **{j['similarity_pct']}%**\n"
-                    f"   Skill terdeteksi: {sk}"
+                trace.append(
+                    AgentStep(
+                        step_no=2,
+                        phase="Live Retrieval + NLP Re-Rank",
+                        tool_name="Live Job Hunter (Kalibrr + LinkedIn ID) + Tri-Model Ensemble",
+                        summary=(
+                            f"Live search '{cleaned_kw}' di {live_loc}: {live_st['kalibrr_count']} Kalibrr, "
+                            f"{live_st['linkedin_count']} LinkedIn ID -> Top-{len(jobs_out)} diranking Indo-E5."
+                        ),
+                    )
                 )
-            reply = (
-                f"**Top-{len(jobs_out)} Lowongan Riil Paling Relevan (IndoBERT Semantic Search)**\n\n"
-                + "\n".join(lines)
-                + "\n\nKamu bisa minta aku buatkan **cover letter** atau **latihan interview** untuk salah satu posisi di atas."
-            )
+                lines = []
+                for i, j in enumerate(jobs_out, 1):
+                    sk = ", ".join(j["skills"][:5]) or "-"
+                    lines.append(
+                        f"{i}. **[{j['title']}]({j['url']})** — **{j['company']}** ({j['location']})\n"
+                        f"   `{j['source']}` · Domain NLP: `{j['domain_display']}` ({j['domain_confidence_pct']}%) · Match **{j['similarity_pct']}%** · Skill: {sk}"
+                    )
+                reply = (
+                    f"**Top-{len(jobs_out)} Lowongan LIVE Aktif Hari Ini (`{cleaned_kw}` · {live_loc})**\n"
+                    f"*(Ditarik real-time dari Kalibrr & LinkedIn Indonesia lalu diklasifikasi & diranking langsung oleh model NLP kita)*\n\n"
+                    + "\n".join(lines)
+                    + "\n\nKamu bisa minta aku buatkan **cover letter** atau **latihan interview** untuk salah satu posisi live di atas."
+                )
+            else:
+                query = user_message
+                if not skills_mentioned and context.get("user_skills"):
+                    query = f"{user_message} {' '.join(context['user_skills'])}"
+                jobs_out = self.models.retrieve_similar_jobs(
+                    query_text=query,
+                    top_k=5,
+                    domain_filter=domain_hint,
+                )
+                trace.append(
+                    AgentStep(
+                        step_no=2,
+                        phase="Retrieval (Fallback)",
+                        tool_name="Indo-E5 Hybrid Semantic Retriever (777 Corpus)",
+                        summary=f"Portal live sedang lambat; fallback menemukan {len(jobs_out)} lowongan dari korpus.",
+                    )
+                )
+                lines = []
+                for i, j in enumerate(jobs_out, 1):
+                    sk = ", ".join(j["skills"][:5]) or "-"
+                    lines.append(
+                        f"{i}. **[{j['title']}]({j['url']})** — `{j['domain_display']}` · *{j['source']}* · Match **{j['similarity_pct']}%** · Skill: {sk}"
+                    )
+                reply = (
+                    f"**Top-{len(jobs_out)} Lowongan Paling Relevan (Mode Fallback Korpus)**\n\n"
+                    + "\n".join(lines)
+                )
             return {"reply": reply, "intent": intent, "trace": trace, "jobs": jobs_out}
 
         # 4. Cover Letter
